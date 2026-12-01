@@ -101,6 +101,11 @@ h3{margin:0}
 .card>header{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 4px}
 .card h3{font-size:18px;font-weight:750;letter-spacing:-.01em}
 .card .ind{font-size:13px;color:var(--ink-2);margin-top:1px}
+.star{flex:none;width:36px;height:36px;margin:-6px -8px -6px 0;display:grid;place-items:center;border-radius:50%;color:var(--ink-3)}
+.star svg{width:22px;height:22px}
+.star[aria-pressed="true"]{color:#E8A600}
+.star:active{background:var(--surface-2)}
+.ghead.fav{color:#B07E00}
 .badge{margin-left:auto;flex:none;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .badge.sec{background:var(--warn-soft);color:var(--warn)}
 .badge.own{background:var(--surface-2);color:var(--ink-2)}
@@ -309,7 +314,8 @@ dialog h2{margin-top:0}
       <li>Die Werte stammen aus den unten genannten Quellen. PDoc rechnet sie nur auf das eingegebene Gewicht um und zeigt die Rechnung jeweils an.</li>
       <li>Alter wird in <b>vollendeten Lebensjahren</b> verglichen („6–12 Jahre“ heißt: vom 6. bis vor dem 13. Geburtstag). Liegt ein Patient nahe an einer Grenze, erscheint ein gelber Hinweis.</li>
       <li>Wo eine Quelle nur „Kinder“ und „Erwachsene“ sagt, setzt PDoc die Grenze bei 18 Jahren. Das steht dann in den Details.</li>
-      <li>Eingaben zum Patienten werden nicht gespeichert und nicht übertragen. Gespeichert werden nur deine eigenen Medikamente und gewählten Konzentrationen auf diesem Gerät.</li>
+      <li>Mit dem <b>Stern</b> merkst du dir ein Medikament. Gemerkte erscheinen unter „Notfall“ ganz oben und über den Filter „★ Gemerkt“.</li>
+      <li>Eingaben zum Patienten werden nicht gespeichert und nicht übertragen. Gespeichert werden nur deine eigenen und geänderten Medikamente, die Merkliste und gewählte Konzentrationen – auf diesem Gerät.</li>
     </ul>
     <h2>Quellen</h2>
     <div id="srcList"></div>
@@ -345,7 +351,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 4; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 5; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -1285,7 +1291,7 @@ function cardHtml(e, pt) {
     }
   }
   return `<article class="card" data-id="${esc(e.id)}">
-    <header><div><h3>${esc(e.name)}</h3><div class="ind">${esc(e.ind || '')}</div></div><span class="${badgeCls}">${esc(s.short)}${e.edited ? ' · geändert' : ''}</span></header>
+    <header><div><h3>${esc(e.name)}</h3><div class="ind">${esc(e.ind || '')}</div></div><span class="${badgeCls}">${esc(s.short)}${e.edited ? ' · geändert' : ''}</span>${starHtml(e.id)}</header>
     <div class="cbody">${body}</div>
     <details class="more"${openDetails.has(e.id) ? ' open' : ''}><summary>Details, Konzentration, Quelle</summary><div class="dbody">${detailsHtml(e)}</div></details>
   </article>`;
@@ -1335,11 +1341,36 @@ function detailsHtml(e) {
 /* ───────────── Notfall-Liste ───────────── */
 let group = 'Alle', query = '';
 const openDetails = new Set();
+/* Gemerkte Medikamente (Reihenfolge = Reihenfolge des Merkens) */
+let favs = store.get('fav', []).filter(x => typeof x === 'string');
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="currentColor"/></svg>';
+const STAR_O = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+function starHtml(id) {
+  const on = favs.includes(id);
+  return `<button class="star" type="button" data-fav="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Nicht mehr merken' : 'Merken'}">${on ? STAR : STAR_O}</button>`;
+}
+function toggleFav(id) {
+  favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
+  store.set('fav', favs);
+  if (group === 'Gemerkt' && !favs.length) group = 'Alle';
+  renderGroups(); renderView();
+}
 function renderList() {
   const pt = patient();
   const q = query.trim().toLowerCase();
-  const items = allDrugs().filter(e => (group === 'Alle' || e.g === group) && (!q || (e.name + ' ' + e.ind + ' ' + e.g).toLowerCase().includes(q)));
+  const all = allDrugs();
+  const favList = favs.map(id => all.find(e => e.id === id)).filter(Boolean);
+  const match = e => !q || (e.name + ' ' + e.ind + ' ' + e.g).toLowerCase().includes(q);
   let h = '';
+  if (group === 'Gemerkt') {
+    const fl = favList.filter(match);
+    $('#list').innerHTML = fl.length ? fl.map(e => cardHtml(e, pt)).join('') : '<div class="msg info">Nichts gemerkt. Tippe bei einem Medikament auf den Stern.</div>';
+    return;
+  }
+  // Ohne Suche: Gemerkte oben, unten nicht doppelt
+  const showFavTop = group === 'Alle' && !q && favList.length;
+  if (showFavTop) h += `<div class="ghead fav">★ Gemerkt</div>` + favList.map(e => cardHtml(e, pt)).join('');
+  const items = all.filter(e => (group === 'Alle' || e.g === group) && match(e) && !(showFavTop && favs.includes(e.id)));
   for (const g of ALLGROUPS()) {
     const gi = items.filter(e => e.g === g);
     if (!gi.length) continue;
@@ -1348,7 +1379,7 @@ function renderList() {
   $('#list').innerHTML = h || `<div class="msg info">Nichts gefunden.</div>`;
 }
 function renderGroups() {
-  $('#groups').innerHTML = ['Alle', ...ALLGROUPS().filter(g => g !== 'Eigene' || own.some(o => o.g === 'Eigene'))].map(g => `<button class="chip" type="button" aria-pressed="${g === group}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  $('#groups').innerHTML = ['Alle', ...(favs.length ? ['Gemerkt'] : []), ...ALLGROUPS().filter(g => g !== 'Eigene' || own.some(o => o.g === 'Eigene'))].map(g => `<button class="chip" type="button" aria-pressed="${g === group}" data-g="${esc(g)}">${g === 'Gemerkt' ? '★ Gemerkt' : esc(g)}</button>`).join('');
 }
 
 /* ───────────── Patientenfeld ───────────── */
@@ -1706,7 +1737,7 @@ function renderOwn() {
   $('#ownList').innerHTML = h;
 }
 function ownExport() {
-  const blob = new Blob([JSON.stringify({ app: 'PDoc', version: VERSION, own, edits, hidden: hiddenIds, conc: store.get('conc', {}) }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'PDoc', version: VERSION, own, edits, hidden: hiddenIds, fav: favs, conc: store.get('conc', {}) }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'pdoc-sicherung.json';
   document.body.appendChild(a); a.click(); a.remove();
@@ -1725,6 +1756,7 @@ function ownImport(file) {
       own = nOwn; edits = nEd; hiddenIds = Array.isArray(data.hidden) ? data.hidden.filter(x => typeof x === 'string') : [];
       saveAll();
       if (data.conc && typeof data.conc === 'object') store.set('conc', data.conc);
+      if (Array.isArray(data.fav)) { favs = data.fav.filter(x => typeof x === 'string'); store.set('fav', favs); renderGroups(); }
       renderOwn();
     } catch { alert('Die Datei ist keine gültige PDoc-Sicherung.'); }
   };
@@ -1804,6 +1836,8 @@ document.addEventListener('focusout', e => {
   store.set('conc', m); renderView();
 });
 document.addEventListener('click', e => {
+  const st = e.target.closest('[data-fav]');
+  if (st) { toggleFav(st.dataset.fav); return; }
   const act = e.target.closest('#ownForm [data-act]');
   if (act) { edAction(act); return; }
   const ed = e.target.closest('[data-edit]');
