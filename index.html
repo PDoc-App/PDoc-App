@@ -263,13 +263,92 @@ details.more[open]>.dbody{animation:rise .3s var(--ease-out)}
 /* Tab-Leiste */
 .tabs{position:fixed;left:0;right:0;bottom:calc(var(--bottom) + 8px);z-index:30;padding:0 14px;display:flex;justify-content:center;pointer-events:none}
 .tabs .in{position:relative;display:flex;width:100%;max-width:460px;border-radius:999px;padding:5px;pointer-events:auto}
-.tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 5);border-radius:999px;background:var(--glass-sel);box-shadow:inset 0 1px 0 var(--glass-hi);transform:translateX(calc(var(--ti,0) * 100%));transition:transform .5s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
+.tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 6);border-radius:999px;background:var(--glass-sel);box-shadow:inset 0 1px 0 var(--glass-hi);transform:translateX(calc(var(--ti,0) * 100%));transition:transform .5s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
 @media (prefers-reduced-motion: reduce){ .tab-ind{transition:none} }
 .tabs button{position:relative}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink);transition:background .2s,transform .15s}
 .tabs button svg{width:23px;height:23px}
 .tabs button:active{transform:scale(.94)}
+@media (max-width:380px){ .tabs button{font-size:10px} .tabs button svg{width:21px;height:21px} }
 .tabs button[aria-selected="true"]{color:var(--accent);font-weight:700}
+
+/* ───────── Körper (3D) ───────── */
+body.mode-koerper{overflow:hidden}
+body.mode-koerper .pchip,body.mode-koerper .banner{display:none}
+body.mode-koerper main{padding:0}
+#v-koerper{position:fixed;left:0;right:0;top:var(--hdr,60px);bottom:0;z-index:5;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 30%,#123a6b 0%,#0b2547 55%,#071a33 100%);color:#eaf4ff}
+#v-koerper::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background:linear-gradient(rgba(140,190,255,.10) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(140,190,255,.10) 1px,transparent 1px) 0 0/24px 24px,
+  linear-gradient(rgba(140,190,255,.16) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgba(140,190,255,.16) 1px,transparent 1px) 0 0/120px 120px}
+#v-koerper.enter{animation:fade .35s var(--ease-out)}
+#kp{position:absolute;inset:0}
+.kcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#kp .glass{--glass-bg:rgba(20,52,96,.42);--glass-edge:rgba(170,210,255,.28);--glass-hi:rgba(255,255,255,.22);--glass-lo:rgba(0,0,0,.25);--glass-spec:rgba(255,255,255,.14);color:#f2f8ff}
+.ktop{position:absolute;left:0;right:0;top:8px;z-index:3;padding:0 12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.ktop>*{pointer-events:auto}
+.ksearch{display:flex;align-items:center;gap:8px;height:42px;border-radius:999px;padding:0 14px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
+.ksearch svg{width:18px;height:18px;flex:none;opacity:.8}
+.ksearch input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none}
+.ksearch input::placeholder{color:rgba(230,242,255,.7)}
+.kres{max-width:560px;width:100%;margin:-2px auto 0;box-sizing:border-box;border-radius:20px;max-height:46vh;overflow:auto;padding:6px;-webkit-overflow-scrolling:touch}
+.kres button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;border-radius:12px}
+.kres button:active{background:rgba(255,255,255,.12)}
+.kres b{display:block;font-size:15px;font-weight:650}.kres b i{font-weight:500;opacity:.8}
+.kres small{display:block;font-style:italic;opacity:.8;font-size:13px}
+.kres .muted{padding:8px 10px;margin:0;opacity:.8}
+.kdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.kgroups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px 4px;-webkit-overflow-scrolling:touch}
+.kgroups::-webkit-scrollbar{display:none}
+.kg{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font:600 13px/1 var(--font);color:#eaf4ff;
+  background:rgba(10,30,60,.55);border:1px solid rgba(170,210,255,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .45s var(--spring),background-color .25s,opacity .25s}
+.kg .kdot{margin:0}
+.kg[aria-pressed="false"]{opacity:.5;background:rgba(10,30,60,.3)}
+.kg[aria-pressed="false"] .kdot{background:transparent!important}
+.kg[aria-pressed="true"]{background:rgba(60,120,200,.5);border-color:rgba(190,225,255,.45)}
+.kg:active{transform:scale(.92);transition-duration:.12s}
+.kshow{align-self:center}
+.kbottom{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px);z-index:3;max-width:520px;margin:0 auto;border-radius:24px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;animation:materialize-up .6s var(--ease-out)}
+.krow{display:flex;align-items:center;gap:10px}
+.kend{font-size:12px;font-weight:650;opacity:.85}
+.kslide{flex:1;min-width:0;accent-color:#7cc7ff;height:28px}
+.kstyle{flex:1}
+#kp .seg{background:rgba(0,0,0,.25)}
+#kp .seg button{color:#eaf4ff}
+#kp .seg button[aria-pressed="true"]{background:rgba(120,180,255,.35);color:#fff}
+#kp .chip{background:rgba(10,30,60,.5);color:#eaf4ff;border:1px solid rgba(170,210,255,.28)}
+#kp .chip[aria-pressed="false"]{opacity:.55}
+.kreset{font-size:18px;padding:0 12px}
+.klabels{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s}
+.klabels.on{opacity:1}
+.klabels svg{position:absolute;inset:0;overflow:visible}
+.klabels polyline{fill:none;stroke:rgba(190,228,255,.85);stroke-width:1}
+.klabels circle{fill:#bfe6ff}
+.kl{position:absolute;pointer-events:auto;border:0;padding:3px 7px;border-radius:8px;text-align:left;font:inherit;color:#f2f8ff;
+  background:rgba(8,28,56,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(170,210,255,.22);line-height:1.2}
+.kl.L{text-align:right}
+.kl b{display:block;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl span{display:block;font-size:10.5px;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl.sel{box-shadow:inset 0 0 0 1.5px #6fe0ff;background:rgba(20,70,110,.75)}
+.kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 116px);z-index:4;max-width:520px;margin:0 auto;border-radius:20px;padding:10px 12px 10px 14px}
+.kinfo.pop{animation:materialize .45s var(--spring)}
+.ki-head{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.9}
+.ki-head .kdot{margin:0;width:9px;height:9px}
+.ki-g{flex:1}
+.ki-x{border:0;background:rgba(255,255,255,.12);color:inherit;width:26px;height:26px;border-radius:50%;font-size:12px;flex:none}
+.kinfo h3{margin:2px 0 0;font-size:17px;line-height:1.2}
+.ki-la{margin:1px 0 0;font-style:italic;font-size:14px;opacity:.92}
+.ki-en{font-style:normal;font-size:11.5px;opacity:.6}
+.ki-act{display:flex;gap:6px;margin-top:8px}
+.ki-act button{flex:1;border:1px solid rgba(170,210,255,.28);background:rgba(10,30,60,.45);color:#eaf4ff;font:600 13px/1 var(--font);padding:8px 6px;border-radius:999px;white-space:nowrap;transition:transform .45s var(--spring)}
+.ki-act button:active{transform:scale(.93);transition-duration:.12s}
+.kload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;text-align:center;padding:24px;font-weight:600}
+.kload[hidden]{display:none}
+.kprog{width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
+.kprog::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0.03));background:#7cc7ff;transition:transform .2s}
+.ktop .kcredit{align-self:flex-end;margin:-4px 2px 0;font-size:9px;opacity:.5;pointer-events:none}
+@media (prefers-reduced-motion: reduce){ .kbottom,.kinfo.pop,#v-koerper.enter{animation:none} .klabels{transition:none} }
+@media (prefers-reduced-transparency: reduce){ #kp .glass,.kg,.kl{background:#0d2b52;-webkit-backdrop-filter:none;backdrop-filter:none} }
 
 /* Hinweis beim ersten Start */
 dialog{border-radius:28px;padding:0;max-width:440px;width:calc(100% - 32px);color:var(--ink)}
@@ -378,6 +457,9 @@ dialog h2{margin-top:0}
     <div id="ownList" style="margin-top:12px"></div>
   </section>
 
+  <!-- Körper (3D-Modell, wird erst beim Öffnen geladen) -->
+  <section class="view" id="v-koerper" hidden><div id="kp"></div></section>
+
   <!-- Info -->
   <section class="view prose" id="v-info" hidden>
     <h2>Wichtig</h2>
@@ -394,6 +476,17 @@ dialog h2{margin-top:0}
     </ul>
     <h2>Quellen</h2>
     <div id="srcList"></div>
+    <h2>Körper-Modell</h2>
+    <ul>
+      <li><b>Drehen</b> mit einem Finger, <b>Zoomen und Verschieben</b> mit zwei Fingern.</li>
+      <li><b>Regler</b> von „Ganz“ nach „Zerlegt“: Erst gleiten die Schichten auseinander, danach lösen sich die Teile innerhalb jeder Schicht.</li>
+      <li><b>Schichten</b> oben antippen blendet sie ein oder aus. Lange drücken zeigt nur diese eine Schicht.</li>
+      <li><b>Teil antippen</b> zeigt den deutschen und lateinischen Namen. „Zoomen“ macht den übrigen Körper durchsichtig, „Nur das zeigen“ blendet alles andere aus.</li>
+      <li><b>Blaupause</b> zeigt alle Teile als durchsichtige Linienzeichnung. „Namen“ schaltet die Beschriftungen aus.</li>
+      <li>3D-Daten: <b>BodyParts3D</b>, © The Database Center for Life Science (DBCLS), Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.de" rel="noopener">CC BY-SA 2.1 JP</a>. Für PDoc vereinfacht und zusammengefasst; die veränderten Modelldaten stehen unter derselben Lizenz.</li>
+      <li>Deutsche und lateinische Namen: für PDoc zugeordnet. Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
+      <li>3D-Darstellung: three.js (MIT-Lizenz).</li>
+    </ul>
     <h2>Bewusst nicht enthalten</h2>
     <ul>
       <li><b>Akrinor (Cafedrin/Theodrenalin)</b>, <b>Dexamethason zur PONV</b> und die <b>Adrenalin-Infusion beim septischen Schock (Erwachsene)</b>: keine frei zugängliche Fachinformation gefunden.</li>
@@ -411,6 +504,7 @@ dialog h2{margin-top:0}
     <button role="tab" data-v="perfusor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M15 5l4 4M17 7 7.5 16.5 4 17l.5-3.5L14 4M9 10l2 2M11.5 7.5l2 2M2 22l2.5-2.5"/></svg>Perfusor</button>
     <button role="tab" data-v="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9.5 13.5 7"/></svg>Gewicht</button>
     <button role="tab" data-v="eigene" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h7M4 6h.01M4 12h.01M4 18h.01"/></svg>Eigene</button>
+    <button role="tab" data-v="koerper" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v5M9 22l3-8 3 8"/></svg>Körper</button>
     <button role="tab" data-v="info" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Info</button>
   </div>
 </nav>
@@ -426,7 +520,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 8; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 9; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -1861,7 +1955,10 @@ function showView(v) {
   view = v;
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
   document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === v)); if (b.dataset.v === v) document.querySelector('.tabs .in').style.setProperty('--ti', i); });
-  $('#patient').hidden = v === 'info';
+  $('#patient').hidden = v === 'info' || v === 'koerper';
+  document.body.classList.toggle('mode-koerper', v === 'koerper');
+  if (v === 'koerper') { const el = $('#kp'); (window.__kp ||= import('./koerper.js')).then(m => m.open(el)).catch(err => { el.innerHTML = '<p style="padding:24px">Das 3D-Modell konnte nicht geladen werden.</p>'; console.error(err); }); }
+  else if (window.__kp) window.__kp.then(m => m.pause()).catch(() => {});
   renderView();
   window.scrollTo(0, 0);
   const sec = $('#v-' + v); sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
