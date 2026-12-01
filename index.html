@@ -217,6 +217,43 @@ details.more[open]>summary::after{content:" ⌄"}
 .lrow{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .lrow>div{flex:1;min-width:0}
 
+/* ───── Bewegung im Liquid-Glass-Stil ───── */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}
+@keyframes materialize{from{opacity:0;transform:scale(.92)}}
+@keyframes materialize-up{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.4) rotate(-8deg)}65%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes tabpop{0%{transform:scale(1)}30%{transform:scale(.8)}65%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0}}
+/* Glas „materialisiert“ beim Erscheinen statt nur einzublenden */
+.tabs .in{animation:materialize-up .6s var(--ease-out)}
+.pchip{animation:materialize .5s var(--ease-out)}
+.search{animation:materialize .5s var(--ease-out)}
+dialog[open]{animation:materialize .5s var(--spring)}
+dialog[open]::backdrop{animation:fade .3s ease-out}
+/* Antippen: kurz eindrücken, beim Loslassen federnd zurück */
+.pchip,.tabs button,.chip,.btn,.star,.linkbtn,.seg button,details.more>summary{transition:transform .45s var(--spring),background-color .25s,color .25s,box-shadow .25s}
+.pchip:active,.chip:active,.btn:active,.seg button:active{transform:scale(.95);transition-duration:.12s}
+.tabs button:active,.star:active{transform:scale(.88);transition-duration:.12s}
+details.more>summary:active{transform:scale(.98);transition-duration:.12s}
+.search{transition:transform .45s var(--spring),box-shadow .25s}
+.search:focus-within{transform:scale(1.015)}
+/* Tab-Symbol hüpft bei Auswahl */
+.tabs button[aria-selected="true"] svg{animation:tabpop .5s var(--spring)}
+/* Stern springt beim Merken */
+.star.pop svg{animation:pop .55s var(--spring)}
+/* Ansichtswechsel und neue Liste gleiten weich herein */
+.view.enter{animation:rise .35s var(--ease-out)}
+#list.anim .card,#list.anim .ghead{animation:rise .35s var(--ease-out)}
+details.more[open]>.dbody{animation:rise .3s var(--ease-out)}
+.msg.warn,.msg.stop{animation:fade .25s ease-out}
+/* Patienten-Kapsel federt bei jeder Änderung leicht */
+.pchip.bump{animation:pchip-bump .4s var(--spring)}
+@keyframes pchip-bump{40%{transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 /* Info */
 .prose{font-size:15px}
 .prose p{margin:8px 0}
@@ -389,7 +426,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 7; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 8; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -1392,6 +1429,7 @@ function toggleFav(id) {
   store.set('fav', favs);
   if (group === 'Gemerkt' && !favs.length) group = 'Alle';
   renderGroups(); renderView();
+  if (favs.includes(id)) document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => b.classList.add('pop'));
 }
 function renderList() {
   const pt = patient();
@@ -1443,6 +1481,7 @@ function renderPatient() {
     if (isFinite(P.height)) t += ` · ${fmt(P.height)} cm`;
     if (P.sex) t += P.sex === 'm' ? ' · ♂' : ' · ♀';
     if (pt.ok && pt.warn.length) t = '⚠︎ ' + t;
+    if (chip.textContent !== t) { chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump'); }
     chip.textContent = t; chip.classList.toggle('empty', !pt.ok || pt.warn.length > 0);
   }
 }
@@ -1825,7 +1864,10 @@ function showView(v) {
   $('#patient').hidden = v === 'info';
   renderView();
   window.scrollTo(0, 0);
+  const sec = $('#v-' + v); sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
 }
+/* Liste nach Filterwechsel kurz animieren (nicht bei jeder Gewichtseingabe) */
+function animateList() { const l = $('#list'); l.classList.remove('anim'); void l.offsetWidth; l.classList.add('anim'); clearTimeout(animateList.t); animateList.t = setTimeout(() => l.classList.remove('anim'), 500); }
 
 /* ───────────── Ereignisse ───────────── */
 function bindNum(id, key) { $(id).addEventListener('input', e => { RAW[key] = e.target.value; P[key] = num(e.target.value); update(); }); }
@@ -1850,7 +1892,7 @@ $('#reset').addEventListener('click', () => {
 });
 $('#pchip').addEventListener('click', () => { if (view === 'info') showView('notfall'); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('#kg').focus(), 250); });
 $('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
-$('#groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; renderGroups(); renderList(); });
+$('#groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; renderGroups(); renderList(); animateList(); });
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
 
 // Details auf-/zuklappen merken, Konzentration wählen, eigene bearbeiten

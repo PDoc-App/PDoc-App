@@ -1,5 +1,5 @@
 // PDoc Offline-Cache. Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'pdoc-v7';
+const CACHE = 'pdoc-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
