@@ -25,6 +25,9 @@
   --glass-bg:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.82); --glass-edge:rgba(255,255,255,.8);
   --glass-hi:rgba(255,255,255,.95); --glass-lo:rgba(10,30,40,.06); --glass-sel:rgba(14,26,36,.08);
   --glass-shadow:0 10px 30px rgba(15,35,45,.16), 0 1px 3px rgba(15,35,45,.08);
+  --glass-spec:rgba(255,255,255,.55);
+  --bg-a:rgba(10,124,118,.28); --bg-b:rgba(56,140,220,.22); --bg-c:rgba(60,196,187,.26); --bg-d:rgba(130,160,235,.18);
+  --card-bg:color-mix(in srgb,var(--surface) 90%,transparent);
   --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom);
   color-scheme:light dark;
@@ -38,10 +41,22 @@
     --glass-bg:rgba(34,44,52,.56); --glass-strong:rgba(30,39,47,.86); --glass-edge:rgba(255,255,255,.14);
     --glass-hi:rgba(255,255,255,.24); --glass-lo:rgba(0,0,0,.25); --glass-sel:rgba(255,255,255,.12);
     --glass-shadow:0 10px 30px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.3);
+    --glass-spec:rgba(255,255,255,.14);
+    --bg-a:rgba(60,196,187,.22); --bg-b:rgba(70,130,230,.2); --bg-c:rgba(20,140,130,.26); --bg-d:rgba(110,90,200,.14);
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4}
+html,body{margin:0;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4}
+html{background:var(--bg)}
+body{background:transparent}
+/* Dezenter Hintergrund (Inhaltsebene): weiche Farbflächen in den App-Farben */
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(55% 40% at 8% 10%, var(--bg-a), transparent 72%),
+    radial-gradient(50% 38% at 98% 30%, var(--bg-b), transparent 72%),
+    radial-gradient(60% 42% at 80% 92%, var(--bg-c), transparent 72%),
+    radial-gradient(48% 36% at 4% 66%, var(--bg-d), transparent 72%);
+  filter:blur(8px)}
 body{min-height:100dvh;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -52,10 +67,10 @@ a{color:var(--accent)}
 /* Kopfzeile */
 .top{position:sticky;top:0;z-index:20;padding:calc(var(--top) + 8px) 16px 10px}
 /* Weiche Kante zum Inhalt (wie der Scroll-Kanteneffekt unter iOS-26-Leisten) */
-.top::before{content:"";position:absolute;inset:0 0 -18px 0;z-index:-1;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent);pointer-events:none}
+.top::before{content:"";position:absolute;inset:0 0 -14px 0;z-index:-1;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);pointer-events:none}
 /* Glas nur für die schwebende Bedienebene */
-.glass{background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.04);backdrop-filter:blur(14px) saturate(1.9) brightness(1.04);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 1px var(--glass-lo),var(--glass-shadow)}
-.glass.strong{background:var(--glass-strong);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8)}
+.glass{background:radial-gradient(130% 90% at 18% -10%, var(--glass-spec), transparent 52%),var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.04) contrast(1.04);backdrop-filter:blur(14px) saturate(1.9) brightness(1.04) contrast(1.04);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 1px var(--glass-lo),var(--glass-shadow)}
+.glass.strong{background:radial-gradient(130% 70% at 18% -10%, var(--glass-spec), transparent 50%),var(--glass-strong);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8)}
 @media (prefers-reduced-transparency: reduce){
   .glass,.glass.strong{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
   .top::before{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -76,7 +91,8 @@ h3{margin:0}
 .small{font-size:13px}
 
 /* Patient */
-.patient{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.patient{background:color-mix(in srgb,var(--surface) 76%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--line);border-radius:20px;padding:14px}
+@media (prefers-reduced-transparency: reduce){ .patient{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none} }
 .patient .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field{display:flex;flex-direction:column;gap:4px}
 .field>span{font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
@@ -104,8 +120,9 @@ h3{margin:0}
 .linkbtn{color:var(--accent);font-weight:600;font-size:14px}
 
 /* Suche, Filter */
-.search{display:flex;align-items:center;height:44px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);padding:0 12px;gap:8px;margin:14px 0 10px}
-.search:focus-within{border-color:var(--accent)}
+.search{position:sticky;top:calc(var(--hdr,76px) - 4px);z-index:15;display:flex;align-items:center;height:46px;border-radius:999px;padding:0 16px;gap:8px;margin:14px 0 10px;color:var(--ink)}
+.search:focus-within{box-shadow:inset 0 1px 0 var(--glass-hi),0 0 0 2px var(--accent),var(--glass-shadow)}
+.search input::placeholder{color:color-mix(in srgb,var(--ink) 60%,transparent)}
 .search input{flex:1;border:0;outline:0;background:transparent;font-size:16px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -114,7 +131,7 @@ h3{margin:0}
 .ghead{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin:20px 2px 8px}
 
 /* Karten */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
 .card>header{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 4px}
 .card h3{font-size:18px;font-weight:750;letter-spacing:-.01em}
 .card .ind{font-size:13px;color:var(--ink-2);margin-top:1px}
@@ -161,7 +178,7 @@ details.more[open]>summary::after{content:" ⌄"}
 .concrow .inp input,.concrow .inp select{font-size:15px}
 
 /* Perfusor */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.panel{background:var(--card-bg);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
 .panel .field{margin-bottom:10px}
 .result{background:var(--accent-soft);border-radius:var(--radius);padding:16px;text-align:center;margin-top:6px}
 .result .big{font-size:42px;font-weight:800;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
@@ -208,11 +225,14 @@ details.more[open]>summary::after{content:" ⌄"}
 
 /* Tab-Leiste */
 .tabs{position:fixed;left:0;right:0;bottom:calc(var(--bottom) + 8px);z-index:30;padding:0 14px;display:flex;justify-content:center;pointer-events:none}
-.tabs .in{display:flex;width:100%;max-width:460px;border-radius:999px;padding:5px;pointer-events:auto}
+.tabs .in{position:relative;display:flex;width:100%;max-width:460px;border-radius:999px;padding:5px;pointer-events:auto}
+.tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 5);border-radius:999px;background:var(--glass-sel);box-shadow:inset 0 1px 0 var(--glass-hi);transform:translateX(calc(var(--ti,0) * 100%));transition:transform .5s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
+@media (prefers-reduced-motion: reduce){ .tab-ind{transition:none} }
+.tabs button{position:relative}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink);transition:background .2s,transform .15s}
 .tabs button svg{width:23px;height:23px}
 .tabs button:active{transform:scale(.94)}
-.tabs button[aria-selected="true"]{background:var(--glass-sel);color:var(--accent);font-weight:700}
+.tabs button[aria-selected="true"]{color:var(--accent);font-weight:700}
 
 /* Hinweis beim ersten Start */
 dialog{border-radius:28px;padding:0;max-width:440px;width:calc(100% - 32px);color:var(--ink)}
@@ -264,7 +284,7 @@ dialog h2{margin-top:0}
 
   <!-- Notfall -->
   <section class="view" id="v-notfall">
-    <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Medikament oder Indikation suchen" autocomplete="off"></label>
+    <label class="search glass"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Medikament oder Indikation suchen" autocomplete="off"></label>
     <div class="chips" id="groups"></div>
     <div id="list"></div>
   </section>
@@ -349,7 +369,7 @@ dialog h2{margin-top:0}
 </main>
 
 <nav class="tabs" role="tablist">
-  <div class="in glass">
+  <div class="in glass"><span class="tab-ind" aria-hidden="true"></span>
     <button role="tab" data-v="notfall" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Notfall</button>
     <button role="tab" data-v="perfusor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M15 5l4 4M17 7 7.5 16.5 4 17l.5-3.5L14 4M9 10l2 2M11.5 7.5l2 2M2 22l2.5-2.5"/></svg>Perfusor</button>
     <button role="tab" data-v="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9.5 13.5 7"/></svg>Gewicht</button>
@@ -369,7 +389,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 6; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 7; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -1801,7 +1821,7 @@ function renderView() {
 function showView(v) {
   view = v;
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === v)); if (b.dataset.v === v) document.querySelector('.tabs .in').style.setProperty('--ti', i); });
   $('#patient').hidden = v === 'info';
   renderView();
   window.scrollTo(0, 0);
@@ -1892,6 +1912,7 @@ setSeg($('#ibwF'), ibwFormula);
 $('#ibwF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ibwFormula = b.dataset.v; store.set('ibw', ibwFormula); setSeg($('#ibwF'), ibwFormula); update(); });
 
 /* ───────────── Start ───────────── */
+{ const hdr = document.querySelector('.top'); const setH = () => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px'); setH(); if ('ResizeObserver' in window) new ResizeObserver(setH).observe(hdr); }
 renderGroups(); pfInit(); renderInfo(); update();
 if (!store.get('ack', false)) { const d = $('#ack'); d.showModal(); $('#ackOk').addEventListener('click', () => { store.set('ack', true); d.close(); }); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
