@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDoc</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Persönliche Rechenhilfe für gewichtsabhängige Dosierungen">
+<meta name="theme-color" content="#F3F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1115" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDoc">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#F3F6F8; --surface:#FFFFFF; --surface-2:#EDF1F4; --line:#DCE3E8;
+  --ink:#0E1A24; --ink-2:#4B5966; --ink-3:#7B8894;
+  --accent:#0A7C76; --accent-ink:#FFFFFF; --accent-soft:rgba(10,124,118,.10);
+  --danger:#B42318; --danger-soft:#FDECEA; --warn:#8A5300; --warn-soft:#FFF3DC;
+  --radius:14px;
+  --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0C1115; --surface:#151C22; --surface-2:#1C252C; --line:#27323B;
+    --ink:#EAF0F4; --ink-2:#A3B0BA; --ink-3:#6F7D88;
+    --accent:#3CC4BB; --accent-ink:#04201E; --accent-soft:rgba(60,196,187,.14);
+    --danger:#FF7B72; --danger-soft:rgba(255,123,114,.12); --warn:#FFC266; --warn-soft:rgba(255,194,102,.12);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4}
+body{min-height:100dvh;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+/* Kopfzeile */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);padding:calc(var(--top) + 8px) 16px 8px;border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:10px;max-width:680px;margin:0 auto}
+.top h1{margin:0;font:800 21px/1 var(--font);letter-spacing:-.02em}
+.top h1 span{color:var(--accent)}
+.pchip{margin-left:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:600;max-width:65vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip.empty{color:var(--danger);border-color:var(--danger)}
+.banner{max-width:680px;margin:6px auto 0;font-size:12px;color:var(--ink-2);line-height:1.3}
+
+main{max-width:680px;margin:0 auto;padding:12px 16px calc(var(--bottom) + 92px)}
+h2{font:750 24px/1.15 var(--font);letter-spacing:-.02em;margin:18px 0 10px}
+h3{margin:0}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+
+/* Patient */
+.patient{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.patient .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field>span{font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.inp{display:flex;align-items:center;height:46px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg);padding:0 12px;gap:6px}
+.inp:focus-within{border-color:var(--accent)}
+.inp input,.inp select{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:18px;font-weight:600;height:100%}
+.inp select{font-size:16px;font-weight:500;-webkit-appearance:none;appearance:none}
+.inp em{font-style:normal;color:var(--ink-3);font-size:15px;font-weight:600}
+.inp.big input{font-size:26px}
+.inp.bad{border-color:var(--danger)}
+.seg{display:flex;background:var(--surface-2);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:flex;gap:10px;align-items:flex-end}
+.row>*{flex:1;min-width:0}
+.grid>*{min-width:0}
+.inp input{width:100%}
+.derived{margin-top:10px;font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 12px}
+.derived b{color:var(--ink);font-weight:650}
+.err{color:var(--danger);font-size:13px;font-weight:600;margin-top:8px}
+.btn{height:44px;padding:0 16px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:15px}
+.btn.ghost{background:var(--surface-2);color:var(--ink)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.sm{height:36px;font-size:14px;padding:0 12px}
+.linkbtn{color:var(--accent);font-weight:600;font-size:14px}
+
+/* Suche, Filter */
+.search{display:flex;align-items:center;height:44px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);padding:0 12px;gap:8px;margin:14px 0 10px}
+.search:focus-within{border-color:var(--accent)}
+.search input{flex:1;border:0;outline:0;background:transparent;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:32px;padding:0 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ghead{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin:20px 2px 8px}
+
+/* Karten */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.card>header{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 4px}
+.card h3{font-size:18px;font-weight:750;letter-spacing:-.01em}
+.card .ind{font-size:13px;color:var(--ink-2);margin-top:1px}
+.badge{margin-left:auto;flex:none;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.badge.sec{background:var(--warn-soft);color:var(--warn)}
+.badge.own{background:var(--surface-2);color:var(--ink-2)}
+.cbody{padding:4px 14px 10px}
+.rule{padding:8px 0;border-top:1px dashed var(--line)}
+.rule:first-child{border-top:0}
+.rule-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
+.route{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--surface-2);color:var(--ink)}
+.who{font-size:13px;color:var(--ink-2);font-weight:600}
+.item{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:2px 0}
+.item .lbl{font-size:14px;color:var(--ink-2)}
+.item .val{font-size:21px;font-weight:750;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.item .val small{font-size:14px;font-weight:600;color:var(--ink-2)}
+.calc{font-size:12px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums;margin-top:-1px}
+.vol{font-size:14px;font-weight:650;color:var(--accent);text-align:right}
+.rtext{font-size:13px;color:var(--ink-2);margin-top:3px}
+.rule.maybe{opacity:.62}
+.rule.maybe .who::before{content:"Nur wenn: ";font-weight:500}
+.msg{font-size:13px;font-weight:600;border-radius:9px;padding:8px 10px;margin:6px 0}
+.msg.stop{background:var(--danger-soft);color:var(--danger)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.msg.info{background:var(--surface-2);color:var(--ink-2);font-weight:500}
+details.more{border-top:1px solid var(--line)}
+details.more>summary{list-style:none;padding:10px 14px;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:" ›"}
+details.more[open]>summary::after{content:" ⌄"}
+.dbody{padding:0 14px 14px;font-size:14px;color:var(--ink-2)}
+.dbody ul{margin:6px 0;padding-left:18px}
+.dbody li{margin:3px 0}
+.alltab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.alltab td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}
+.alltab td:first-child{color:var(--ink);font-weight:600;width:42%}
+.concrow{display:flex;gap:8px;align-items:center;margin:6px 0 10px}
+.concrow .inp{height:40px;flex:1}
+.concrow .inp input,.concrow .inp select{font-size:15px}
+
+/* Perfusor */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.panel .field{margin-bottom:10px}
+.result{background:var(--accent-soft);border-radius:var(--radius);padding:16px;text-align:center;margin-top:6px}
+.result .big{font-size:42px;font-weight:800;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+.result .sub{font-size:14px;color:var(--ink-2);margin-top:4px}
+
+/* Gewicht */
+.wtab{width:100%;border-collapse:collapse}
+.wtab td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:top}
+.wtab tr:first-child td{border-top:0}
+.wtab td.v{text-align:right;font-weight:750;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wtab .f{font-size:12px;color:var(--ink-3)}
+.wtab tr.hl td{background:var(--accent-soft)}
+
+/* Eigene */
+.form .field{margin-bottom:10px}
+.form textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg);padding:10px 12px;font-size:15px;outline:0;resize:vertical}
+.form textarea:focus{border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+/* Editor */
+.ed input,.ed select,.ed textarea{width:100%;min-width:0;height:42px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;outline:0}
+.ed textarea{height:auto;min-height:70px;padding:8px 10px}
+.ed input:focus,.ed select:focus,.ed textarea:focus{border-color:var(--accent)}
+.ed input.bad{border-color:var(--danger)}
+.ed .field{margin-bottom:8px}
+.eblock{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--surface)}
+.rblock{border-color:var(--accent)}
+.ehead{font-weight:750;margin-bottom:6px}
+.iblock{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.crow{display:grid;grid-template-columns:1.3fr 0.9fr 0.9fr 36px;gap:6px;margin:4px 0}
+.crow .x{height:42px;border-radius:10px;background:var(--surface-2);color:var(--ink-2)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink-2);margin:4px 0}
+.ed .check input{width:20px;height:20px}
+.linkbtn{display:inline-block;padding:6px 0;margin-right:14px}
+.linkbtn.danger{color:var(--danger)}
+.lrow{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.lrow>div{flex:1;min-width:0}
+
+/* Info */
+.prose{font-size:15px}
+.prose p{margin:8px 0}
+.prose li{margin:5px 0}
+.src{font-size:14px;margin:8px 0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+
+/* Tab-Leiste */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid var(--line);padding:6px 6px calc(var(--bottom) + 6px);display:flex;justify-content:center}
+.tabs .in{display:flex;width:100%;max-width:680px}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:11px;font-weight:600;color:var(--ink-3)}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected="true"]{color:var(--accent)}
+
+/* Hinweis beim ersten Start */
+dialog{border:0;border-radius:18px;padding:0;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dbox{padding:20px}
+dialog h2{margin-top:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>P<span>Doc</span></h1>
+    <button class="pchip empty" id="pchip" type="button">Gewicht fehlt</button>
+  </div>
+  <div class="banner">Nur Rechenhilfe. Jede Dosis vor der Gabe mit SOP bzw. Fachinformation prüfen.</div>
+</header>
+
+<main>
+  <!-- Patient (für alle Rechner gemeinsam) -->
+  <section class="patient" id="patient">
+    <div class="row">
+      <label class="field"><span>Gewicht</span>
+        <div class="inp big" id="kgBox"><input id="kg" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Gewicht in Kilogramm"><em>kg</em></div>
+      </label>
+      <div class="field"><span>Alter</span>
+        <div class="seg" id="ageMode">
+          <button type="button" data-v="adult" aria-pressed="false">Erwachsen</button>
+          <button type="button" data-v="exact" aria-pressed="true">Alter</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid" id="ageExact" style="margin-top:10px">
+      <label class="field"><span>Jahre</span><div class="inp"><input id="ageY" inputmode="numeric" autocomplete="off" placeholder="–"><em>J</em></div></label>
+      <label class="field"><span>+ Monate</span><div class="inp"><input id="ageM" inputmode="numeric" autocomplete="off" placeholder="0"><em>M</em></div></label>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <label class="field"><span>Größe (optional)</span><div class="inp"><input id="height" inputmode="decimal" autocomplete="off" placeholder="–"><em>cm</em></div></label>
+      <div class="field"><span>Geschlecht (optional)</span>
+        <div class="seg" id="sex">
+          <button type="button" data-v="f" aria-pressed="false">weiblich</button>
+          <button type="button" data-v="m" aria-pressed="false">männlich</button>
+        </div>
+      </div>
+    </div>
+    <div class="derived" id="derived"></div>
+    <div class="err" id="perr" hidden></div>
+    <div class="actions" style="margin-top:10px"><button class="btn ghost sm" id="reset" type="button">Neuer Patient</button></div>
+  </section>
+
+  <!-- Notfall -->
+  <section class="view" id="v-notfall">
+    <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Medikament oder Indikation suchen" autocomplete="off"></label>
+    <div class="chips" id="groups"></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- Perfusor -->
+  <section class="view" id="v-perfusor" hidden>
+    <h2>Perfusor</h2>
+    <p class="muted small">Standardkonzentrationen (50-ml-Spritze) nach DIVI/ADKA 2025. Die Dosis gibst du selbst ein – PDoc rechnet nur um.</p>
+    <div class="panel">
+      <label class="field"><span>Medikament</span><div class="inp"><select id="pfDrug"></select></div></label>
+      <div class="row" id="pfConcRow">
+        <label class="field"><span>Konzentration</span><div class="inp"><select id="pfConc"></select></div></label>
+      </div>
+      <div class="row" id="pfCustom" hidden>
+        <label class="field"><span>Eigene Konzentration</span><div class="inp"><input id="pfCustomV" inputmode="decimal" placeholder="–"></div></label>
+        <label class="field"><span>Einheit</span><div class="inp"><select id="pfCustomU"><option>mg/ml</option><option>µg/ml</option><option>I.E./ml</option></select></div></label>
+      </div>
+      <div class="field"><span>Richtung</span>
+        <div class="seg" id="pfMode"><button type="button" data-v="dose" aria-pressed="true">Dosis → ml/h</button><button type="button" data-v="rate" aria-pressed="false">ml/h → Dosis</button></div>
+      </div>
+      <div class="row">
+        <label class="field" id="pfDoseF"><span>Dosis</span><div class="inp"><input id="pfDose" inputmode="decimal" placeholder="–"></div></label>
+        <label class="field" id="pfRateF" hidden><span>Laufrate</span><div class="inp"><input id="pfRate" inputmode="decimal" placeholder="–"><em>ml/h</em></div></label>
+        <label class="field"><span>Einheit</span><div class="inp"><select id="pfUnit"></select></div></label>
+      </div>
+      <label class="field" id="pfScalarF"><span>Gewichtsbezug</span><div class="inp"><select id="pfScalar"></select></div></label>
+      <div id="pfHint"></div>
+      <div class="result" id="pfResult"></div>
+    </div>
+    <p class="muted small">Quelle der Konzentrationen: Kreysing L et al. Empfehlungen zu Standardkonzentrationen für kontinuierliche Infusionen auf Intensivstationen. Med Klin Intensivmed Notfmed 2025;120:199–207 (CC BY 4.0). Ketamin, Fentanyl und Rocuronium sind dort nicht enthalten.</p>
+  </section>
+
+  <!-- Gewicht -->
+  <section class="view" id="v-gewicht" hidden>
+    <h2>Körpergewicht</h2>
+    <div class="panel" id="wPanel"></div>
+    <div class="panel">
+      <div class="field"><span>Formel für das ideale Körpergewicht</span>
+        <div class="seg" id="ibwF"><button type="button" data-v="devine" aria-pressed="true">Devine</button><button type="button" data-v="broca" aria-pressed="false">Broca (AAGBI)</button></div>
+      </div>
+      <p class="muted small" style="margin:6px 0 0">Wird auch für Fentanyl (Maximaldosis nach idealem Körpergewicht) und den Perfusor verwendet.</p>
+    </div>
+    <h2>Welches Gewicht für welches Medikament?</h2>
+    <p class="muted small">Empfohlene Ausgangsgröße bei Adipositas (gesunde adipöse Erwachsene), danach nach Wirkung titrieren. Nach AAGBI/SOBA 2015 bzw. Fachinformation. Die Tabelle wurde aus dem PDF-Text rekonstruiert – vor dem Gebrauch einmal am Original prüfen.</p>
+    <div class="panel" id="scalarPanel"></div>
+  </section>
+
+  <!-- Eigene -->
+  <section class="view" id="v-eigene" hidden>
+    <h2>Eigene Medikamente</h2>
+    <p class="muted small">Hier legst du eigene Medikamente an. Jeden vorhandenen Eintrag kannst du unter „Details“ bearbeiten oder ausblenden. Alles wird nur auf diesem Gerät gespeichert – mit „Sichern“ erstellst du eine Datei als Backup.</p>
+    <div class="actions"><button class="btn" id="ownAdd" type="button">+ Medikament hinzufügen</button><button class="btn ghost" id="ownExport" type="button">Sichern</button><label class="btn ghost" style="display:inline-flex;align-items:center">Wiederherstellen<input type="file" id="ownImport" accept="application/json,.json" hidden></label></div>
+    <form class="panel form" id="ownForm" hidden style="margin-top:12px"></form>
+    <div id="ownList" style="margin-top:12px"></div>
+  </section>
+
+  <!-- Info -->
+  <section class="view prose" id="v-info" hidden>
+    <h2>Wichtig</h2>
+    <div class="msg stop">PDoc ist eine persönliche Rechenhilfe und kein zugelassenes Medizinprodukt. Jede angezeigte Dosis muss vor der Gabe mit der verbindlichen SOP der Ärztlichen Leitung bzw. der Fachinformation verglichen werden.</div>
+    <ul>
+      <li><b>„Fachinfo DE“</b> = deutsche Fachinformation, gemeinsamer Text für Deutschland und Österreich oder EU-weite Zulassung. <b>„Fachinfo AT“</b> = österreichische, deutschsprachige Fassung.</li>
+      <li>Alle eingebauten Einträge wurden am 30.11.2026 ein zweites Mal unabhängig an den Originalquellen geprüft; die Befunde sind in Version 3 eingearbeitet.</li>
+      <li>Einträge mit <b>„Fachinfo Ausland“</b> stammen aus der Fachinformation desselben Wirkstoffs aus einem anderen EU-Land oder Großbritannien, weil die deutsche Fassung nicht frei zugänglich war. Präparate können abweichen – jede Dosis mit der Fachinformation des verwendeten Präparats abgleichen.</li>
+      <li>Die Werte stammen aus den unten genannten Quellen. PDoc rechnet sie nur auf das eingegebene Gewicht um und zeigt die Rechnung jeweils an.</li>
+      <li>Alter wird in <b>vollendeten Lebensjahren</b> verglichen („6–12 Jahre“ heißt: vom 6. bis vor dem 13. Geburtstag). Liegt ein Patient nahe an einer Grenze, erscheint ein gelber Hinweis.</li>
+      <li>Wo eine Quelle nur „Kinder“ und „Erwachsene“ sagt, setzt PDoc die Grenze bei 18 Jahren. Das steht dann in den Details.</li>
+      <li>Eingaben zum Patienten werden nicht gespeichert und nicht übertragen. Gespeichert werden nur deine eigenen Medikamente und gewählten Konzentrationen auf diesem Gerät.</li>
+    </ul>
+    <h2>Quellen</h2>
+    <div id="srcList"></div>
+    <h2>Bewusst nicht enthalten</h2>
+    <ul>
+      <li><b>Akrinor (Cafedrin/Theodrenalin)</b>, <b>Dexamethason zur PONV</b> und die <b>Adrenalin-Infusion beim septischen Schock (Erwachsene)</b>: keine frei zugängliche Fachinformation gefunden.</li>
+      <li><b>Ketamin (Racemat) zur Analgesie</b>: keine Fachinformation mit Analgesiedosis gelesen; die SAA sagt nur „Dosisverdoppelung“ gegenüber Esketamin.</li>
+      <li><b>Ibuprofen-Saft nach deutschen Gewichtsbändern</b>: nur die SAA-Tabelle und die i.v.-Fachinformation sind enthalten.</li>
+      <li><b>Dosisanpassung bei Niereninsuffizienz</b>: nicht berechnet, siehe Fachinformation oder dosing.de.</li>
+    </ul>
+    <p class="muted small" id="version"></p>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <div class="in">
+    <button role="tab" data-v="notfall" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Notfall</button>
+    <button role="tab" data-v="perfusor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M15 5l4 4M17 7 7.5 16.5 4 17l.5-3.5L14 4M9 10l2 2M11.5 7.5l2 2M2 22l2.5-2.5"/></svg>Perfusor</button>
+    <button role="tab" data-v="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9.5 13.5 7"/></svg>Gewicht</button>
+    <button role="tab" data-v="eigene" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h7M4 6h.01M4 12h.01M4 18h.01"/></svg>Eigene</button>
+    <button role="tab" data-v="info" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Info</button>
+  </div>
+</nav>
+
+<dialog id="ack">
+  <div class="dbox">
+    <h2>Bevor du startest</h2>
+    <p>PDoc rechnet Dosierungen aus veröffentlichten Leitlinien und Standardarbeitsanweisungen auf das eingegebene Gewicht um.</p>
+    <p><b>Es ist kein zugelassenes Medizinprodukt.</b> Fehler in den Daten oder der Rechnung sind möglich. Prüfe jede Dosis vor der Gabe mit deiner verbindlichen SOP bzw. der Fachinformation.</p>
+    <button class="btn" id="ackOk" type="button" style="width:100%">Verstanden</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const VERSION = 4; // zusammen mit CACHE in sw.js hochzählen
+
+/* ───────────── Quellen ───────────── */
+const SRC = {
+  SAA: { short: 'SAA/BPR 2025', level: 'primary',
+    full: 'SAA und BPR 2025 – Standardarbeitsanweisungen und Behandlungspfade im Rettungsdienst. Ärztliche Leitungen Rettungsdienst Baden-Württemberg, Brandenburg, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Sachsen und Sachsen-Anhalt, Stand Juli 2025.',
+    lic: 'Verbreitung und Nutzung in unveränderter Form ist laut Herausgeber ausdrücklich gewünscht. PDoc übernimmt die Werte unverändert; Darstellung und Umrechnung auf das Körpergewicht stammen von PDoc.',
+    url: 'https://im.baden-wuerttemberg.de/fileadmin/redaktion/m-im/intern/dateien/pdf/20260428_Standardarbeitsanweisungen_und_Behandlungspfade_Rettungsdienst_2025.pdf' },
+  S2K: { short: 'S2k Anaphylaxie 2021', level: 'primary',
+    full: 'S2k-Leitlinie Akuttherapie und Management der Anaphylaxie (AWMF 061-025), Update 2021. Ring J et al., Allergo J Int 2021;30:1–25.',
+    lic: 'Englische Fassung unter CC BY 4.0.',
+    url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7841027/' },
+  RCUK: { short: 'ERC 2025 · sekundär', level: 'secondary',
+    full: 'Resuscitation Council UK, Paediatric Life Support Guidelines 2025 – beruft sich auf ERC Guidelines 2025 Paediatric Life Support (Djakow J et al., Resuscitation 2025;215 Suppl 1:110767).',
+    lic: 'Der englische ERC-Originaltext war nicht lesbar. Die Werte wurden zusätzlich an der offiziellen GRC-Übersetzung „Reanimation 2025 – Leitlinien kompakt“ (2. Auflage 2026) und den ERC/GRC-Algorithmen geprüft: https://www.grc-org.de/files/Contentpages/document/260429_TB_Reanimation.pdf',
+    url: 'https://www.resus.org.uk/node/36439' },
+  DIVI: { short: 'DIVI/ADKA 2025', level: 'primary',
+    full: 'Kreysing L, Hilgarth H, Bodenstein M et al. Empfehlungen zu Standardkonzentrationen für kontinuierliche Infusionen auf Intensivstationen. Med Klin Intensivmed Notfmed 2025;120:199–207.',
+    lic: 'CC BY 4.0. Enthält Konzentrationen, keine Dosisbereiche.',
+    url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11961480/' },
+  AAGBI: { short: 'AAGBI/SOBA 2015', level: 'primary',
+    full: 'Nightingale CE et al. Peri-operative management of the obese surgical patient 2015. Anaesthesia 2015;70:859–876 (Formeln für ideales, mageres und angepasstes Körpergewicht; Gewichtsbezug bei Adipositas).',
+    lic: 'CC BY-NC-ND.',
+    url: 'https://anaesthetists.org/Home/Resources-publications/Guidelines/Peri-operative-management-of-the-obese-surgical-patient' },
+  FIDE: { short: 'Fachinfo DE', level: 'primary',
+    full: 'Fachinformation, Abschnitt 4.2 – deutsche Fassung, gemeinsamer Text für Deutschland und Österreich oder EU-weit gültige Zulassung:',
+    lic: 'Präparate verschiedener Hersteller können abweichen – mit der Fachinformation des verwendeten Präparats abgleichen.',
+    url: '' },
+  FIEU: { short: 'Fachinfo Ausland', level: 'secondary',
+    full: 'Fachinformation desselben Wirkstoffs aus einem anderen EU-Land bzw. Großbritannien, Abschnitt 4.2 (die deutsche Fassung war nicht frei zugänglich):',
+    lic: 'Vor dem Gebrauch mit der deutschen Fachinformation des verwendeten Präparats abgleichen.',
+    url: '' },
+  FIAT: { short: 'Fachinfo AT', level: 'primary',
+    full: 'Österreichische Fachinformation (deutschsprachig, meist derselbe Zulassungsinhaber wie in Deutschland), Abschnitt 4.2:',
+    lic: 'Die deutsche Fassung kann abweichen – mit der Fachinformation des verwendeten Präparats abgleichen.',
+    url: '' },
+  OWN: { short: 'Eigener Eintrag', level: 'own' }
+};
+
+/* ───────────── Medikamente ─────────────
+   when/if: Liste von [Größe, Vergleich, Wert]; Größe = 'age' (vollendete Jahre), 'ageMonths' (vollendete Monate), 'kg'.
+   ka: true → Grenze Kind/Erwachsene bei 18 Jahren ist eine Festlegung von PDoc. */
+const DRUGS = [
+  // Reanimation
+  { id: 'adr-rea', name: 'Adrenalin', ind: 'Reanimation', g: 'Reanimation', src: 'SAA', unit: 'mg', ka: true, conc: [[1, '1 mg/ml']],
+    rules: [
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v./i.o.', items: [{ l: 'Einzeldosis', fixed: 1 }] },
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o.', items: [{ l: 'Einzeldosis', perKg: 0.01, max: 1, maxNote: 'Max. 1 mg aus ERC/RCUK 2025, nicht in der SAA' }] }],
+    notes: ['Wiederholung alle 4 min (SAA/BPR S. 49 und GRC-Fassung der ERC-Leitlinie 2025: jeder 2. Zyklus). RCUK und S2k Anaphylaxie 2021: alle 3–5 min. Bei defibrillierbarem Rhythmus erstmals nach dem 3. Schock (ERC/RCUK).',
+      'Jugendliche mit entsprechender Größe und Gewicht: auch Erwachsenen-BPR möglich (SAA/BPR).'] },
+  { id: 'amio', name: 'Amiodaron', ind: 'Reanimation – defibrillierbarer Rhythmus', g: 'Reanimation', src: 'SAA', unit: 'mg', ka: true,
+    limits: [{ if: [['age', '<', 3]], msg: 'SAA/BPR: Altersbegrenzung für Säuglinge und Kinder unter 3 Jahren (Gehalt an Benzylalkohol). ERC/RCUK nennen diese Grenze nicht.' }],
+    rules: [
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v./i.o.', items: [{ l: 'nach der 3. Defibrillation', fixed: 300 }, { l: 'Wiederholung nach der 5. Defibrillation', fixed: 150 }] },
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o.', items: [{ l: 'nach der 3. Defibrillation', perKg: 5, max: 300 }, { l: 'Wiederholung nach der 5. Defibrillation', perKg: 5, max: 150 }] }],
+    notes: ['ERC/RCUK 2025 (Kinder): ebenfalls 5 mg/kg nach dem 3. (max. 300 mg) und 5. Schock (max. 150 mg).'] },
+  { id: 'lido', name: 'Lidocain', ind: 'Reanimation – Alternative zu Amiodaron', g: 'Reanimation', src: 'SAA', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v./i.o.', items: [{ l: 'nach der 3. Defibrillation', fixed: 100 }, { l: 'nach der 5. Defibrillation', fixed: 50 }] },
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o.', items: [{ l: 'nach der 3. Defibrillation', perKg: 1 }, { l: 'nach der 5. Defibrillation', perKg: 0.5 }] }],
+    notes: ['ERC/RCUK 2025 (Kinder): 1 mg/kg i.v.'] },
+  { id: 'defi', name: 'Defibrillation', ind: 'Energie bei Kindern', g: 'Reanimation', src: 'SAA', unit: 'J', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'Schock', items: [{ l: 'Energie pro Schock', perKg: 4 }, { l: 'refraktär, nach mehr als 6 Schocks stufenweise bis max.', perKg: 8 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'Schock', text: 'Energie nach Angabe des Geräteherstellers (SAA/BPR S. 86, 88).' }] },
+  { id: 'atr-saa', name: 'Atropin', ind: 'Bradykardie (Erwachsene)', g: 'Reanimation', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['age', '<', 18]], msg: 'SAA/BPR: keine Anwendung unter 18 Jahren. ERC/RCUK nennen eine Kinderdosis (eigener Eintrag).' }],
+    rules: [{ when: [], who: 'Erwachsene', route: 'i.v.', items: [{ l: 'Einzeldosis', fixed: 0.5 }, { l: 'Maximaldosis gesamt', fixed: 3, total: true }], text: 'Wiederholung nach 3–5 min nur bei nachweisbarer, aber unzureichender Wirkung; ohne Wirkung Wechsel auf Epinephrin.' }] },
+  { id: 'atr-rcuk', name: 'Atropin', ind: 'Bradykardie (Kinder)', g: 'Reanimation', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'Einzeldosis', perKg: 0.02, max: 0.5 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }],
+    notes: ['Quelle: 20 µg/kg, max. 0,5 mg.', 'SAA/BPR 2025: keine Anwendung unter 18 Jahren (Kompetenzrahmen Notfallsanitäter).'] },
+  { id: 'adr-prae', name: 'Adrenalin', ind: 'Prä-Arrest (Bradykardie/Hypotonie), Kinder', g: 'Reanimation', src: 'RCUK', unit: 'µg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v. Bolus', items: [{ l: 'Bolus', perKgRange: [1, 2] }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+
+  // Anaphylaxie
+  { id: 'adr-im-saa', name: 'Adrenalin i.m.', ind: 'Anaphylaxie (nach Alter)', g: 'Anaphylaxie', src: 'SAA', unit: 'mg', conc: [[1, '1 mg/ml']],
+    rules: [
+      { when: [['age', '>', 12]], who: 'Erwachsene und Kinder über 12 Jahre', route: 'i.m.', items: [{ l: 'Dosis', fixed: 0.5 }] },
+      { when: [['age', '>=', 6], ['age', '<=', 12]], who: 'Kinder 6–12 Jahre', route: 'i.m.', items: [{ l: 'Dosis', fixed: 0.3 }] },
+      { when: [['age', '<', 6]], who: 'Kinder unter 6 Jahren', route: 'i.m.', items: [{ l: 'Dosis', fixed: 0.15 }] },
+      { when: [], who: 'alle', route: 'vernebelt', items: [{ l: 'Dosis', fixed: 4 }], text: 'Wiederholung nach 10 min möglich.' }],
+    notes: ['i.m.-Gabe wiederholbar: alle 5 min laut Flussdiagramm, alle 5–10 min laut Erläuterung (BPR Anaphylaxie S. 118–119).', 'Altersbänder statt mg/kg. Die S2k-Leitlinie rechnet stattdessen mit 10 µg/kg (eigener Eintrag).'] },
+  { id: 'adr-im-s2k', name: 'Adrenalin i.m.', ind: 'Anaphylaxie (nach Gewicht)', g: 'Anaphylaxie', src: 'S2K', unit: 'mg', ka: true, conc: [[1, '1 mg/ml']],
+    adultMax: { v: 0.6, t: 'Ergebnis liegt über der Erwachsenendosis dieser Quelle (0,3–0,6 mg).' },
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.m.', items: [{ l: '10 µg/kg', perKg: 0.01, max: 0.6, maxNote: 'Obergrenze der i.m.-Spanne 0,15–0,6 mg' }] },
+      { when: [['age', '<', 18], ['kg', '<', 15]], who: 'Tabelle: unter 15 kg', route: 'i.m.', items: [{ l: 'Adrenalin 1 mg/ml', fixedRange: [0.05, 0.1], unit: 'ml' }] },
+      { when: [['age', '<', 18], ['kg', '>=', 15], ['kg', '<=', 30]], who: 'Tabelle: 15–30 kg', route: 'i.m.', items: [{ l: 'Adrenalin 1 mg/ml', fixedRange: [0.15, 0.3], unit: 'ml' }] },
+      { when: [['age', '<', 18], ['kg', '>', 30], ['kg', '<=', 60]], who: 'Tabelle: über 30–60 kg', route: 'i.m.', items: [{ l: 'Adrenalin 1 mg/ml', fixedRange: [0.3, 0.6], unit: 'ml' }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.m.', items: [{ l: 'Dosis', fixedRange: [0.3, 0.6] }] }],
+    notes: ['Wiederholung nach 5–10 min möglich.', 'Tabelle 7 der Leitlinie (intensivmedizinische Bedingungen). Die letzte Spalte gilt laut Tabelle für Erwachsene über 60 kg; PDoc wendet sie ab 18 Jahren an. Für Minderjährige über 60 kg hat die Tabelle kein Band.', 'SAA/BPR und NUN dosieren stattdessen nach Alter (150 / 300 / 500 µg).'] },
+  { id: 'adr-iv-s2k', name: 'Adrenalin i.v./i.o.', ind: 'Anaphylaxie – titrierte Boli und Infusion', g: 'Anaphylaxie', src: 'S2K', unit: 'µg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o.', items: [{ l: 'Bolus, titriert', perKg: 1 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v./i.o.', text: 'Laut Quelle: 0,1–0,6 mg bzw. 50-µg-Boli, titriert.' },
+      { when: [], who: 'alle', route: 'Infusion', items: [{ l: 'Laufrate', perKgRange: [0.05, 1.0], unit: 'µg/min' }], text: 'Umrechnung in ml/h im Perfusor-Rechner.' }] },
+  { id: 'vol-s2k', name: 'Volumen (Kristalloide)', ind: 'Anaphylaxie', g: 'Anaphylaxie', src: 'S2K', unit: 'ml', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'Initialer Bolus', perKg: 20 }], text: 'Wiederholung möglich.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', items: [{ l: 'Bolus', fixedRange: [500, 1000] }], text: 'Im Text der Leitlinie bis 1–3 l (Tabellen: 500–1000 ml).' }],
+    notes: ['ERC/RCUK und SAA/BPR nennen für Kinder 10 ml/kg (Einträge unter „Blutung & Volumen“).'] },
+  { id: 'pred-ana', name: 'Prednisolon', ind: 'Anaphylaxie', g: 'Anaphylaxie', src: 'SAA', unit: 'mg',
+    rules: [
+      { when: [['age', '>', 12]], who: 'über 12 Jahre', route: 'i.v.', items: [{ l: 'Dosis', fixed: 250 }] },
+      { when: [['age', '<=', 12], ['kg', '>=', 30], ['kg', '<=', 60]], who: 'Kinder 30–60 kg', route: 'i.v. oder rektal', items: [{ l: 'Dosis', fixed: 100 }] },
+      { when: [['age', '<=', 12], ['kg', '>=', 15], ['kg', '<=', 30]], who: 'Kinder 15–30 kg', route: 'i.v. oder rektal', items: [{ l: 'i.v.', fixed: 50 }, { l: 'rektal', fixed: 100 }] }],
+    notes: ['Unter 15 kg nennt die Quelle hier keine Dosis.', 'NUN 2026 teilt nach Alter (unter 6 J. 50 mg, 6–12 J. 100 mg, über 12 J. 250 mg i.v.).'] },
+  { id: 'dimet', name: 'Dimetinden', ind: 'Anaphylaxie / allergische Reaktion', g: 'Anaphylaxie', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['age', '<', 12]], msg: 'SAA/BPR: Anwendung erst ab 12 Jahren. (S2k-Leitlinie: 0,1 mg/kg i.v.; NUN 2026: Kinder über 1 Jahr 0,1 mg/kg.)' }],
+    rules: [{ when: [], who: 'ab 12 Jahren', route: 'i.v. langsam', items: [{ l: 'Dosis', perKg: 0.1, max: 8 }], text: 'Laut Quelle 4–8 mg.' }],
+    notes: ['Die Quelle widerspricht sich bei genau 12 Jahren (Dosierung „> 12 Jahre“, Altersbegrenzung „< 12 Jahre“).'] },
+
+  // Analgesie & Sedierung
+  { id: 'esk', name: 'Esketamin', ind: 'Analgesie', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['kg', '<', 10]], msg: 'SAA/BPR: keine Anwendung bei Kindern unter 10 kg (ca. 12 Monate).' }],
+    rules: [
+      { when: [], route: 'i.v.', items: [{ l: 'Initial', perKg: 0.125 }, { l: 'Wiederholung', perKg: 0.125 }, { l: 'Maximaldosis gesamt', perKg: 0.25, total: true }], text: 'Bei i.v.-Gabe Kombination mit Midazolam empfohlen.' },
+      { when: [], route: 'nasal / i.m.', items: [{ l: 'Initial', perKg: 1 }, { l: 'einmalige Wiederholung möglich', perKg: 1 }] }],
+    notes: ['„Bei Verwendung von Ketamin: Dosisverdoppelung“ (SAA S. 50). PDoc rechnet das nicht um.'] },
+  { id: 'fen', name: 'Fentanyl', ind: 'Analgesie', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'µg',
+    limits: [{ if: [['kg', '<', 21]], msg: 'SAA/BPR: keine Anwendung bei Kindern unter 21 kg (ca. 6 Jahre).' }],
+    rules: [
+      { when: [], route: 'i.v.', items: [{ l: 'fraktioniert, alle 3–4 min', fixed: 50 }, { l: 'Maximaldosis (ideales Körpergewicht)', perKg: 2, scalar: 'IBW', total: true }] },
+      { when: [], route: 'nasal / i.m.', items: [{ l: 'Dosis', perKg: 2 }] }],
+    notes: ['Die Quelle bezieht die Maximaldosis ausdrücklich auf das ideale Körpergewicht. Welche Formel PDoc dafür nutzt, stellst du unter „Gewicht“ ein.'] },
+  { id: 'mor', name: 'Morphin', ind: 'Analgesie', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'mg', ka: true,
+    limits: [{ if: [['kg', '<', 21]], msg: 'SAA/BPR: keine Anwendung bei Kindern unter 21 kg (ca. 6 Jahre).' }],
+    rules: [
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', items: [{ l: 'fraktioniert, alle 3–4 min', fixed: 2 }, { l: 'Maximaldosis', fixed: 10, total: true }] },
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'alle 3–4 min', perKg: 0.05 }, { l: 'Maximaldosis', fixed: 10, total: true }] }],
+    adultMax: { v: 2, t: 'Ergebnis liegt über der Erwachsenen-Titrationsdosis von 2 mg – bei Jugendlichen die Erwachsenendosis erwägen.' },
+    notes: ['Die SAA definiert „Kinder“ nicht in Jahren.'] },
+  { id: 'nalb', name: 'Nalbuphin', ind: 'Analgesie', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'mg', ka: true,
+    limits: [{ if: [['kg', '<', 21]], msg: 'SAA/BPR: keine Anwendung bei Kindern unter 21 kg.' }],
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder und Jugendliche', route: 'i.v.', items: [{ l: 'Einzeldosis', perKg: 0.2, max: 20 }], text: 'Keine Wiederholung.' },
+      { when: [['age', '>=', 18], ['age', '<', 65]], who: 'Erwachsene unter 65 Jahren', route: 'i.v.', items: [{ l: 'Einzeldosis', perKg: 0.2 }, { l: 'mit Wiederholung bis max. gesamt', fixed: 20, total: true }] },
+      { when: [['age', '>=', 65]], who: 'ab 65 Jahren', route: 'i.v.', items: [{ l: 'Einzeldosis', perKg: 0.1 }, { l: 'mit Wiederholung bis max. gesamt', fixed: 20, total: true }] },
+      { when: [], who: 'alle', route: 'nasal / i.m. / s.c.', items: [{ l: 'Dosis', perKg: 0.2, max: 20 }] }],
+    notes: ['Maximaldosis 20 mg (SAA S. 63).'] },
+  { id: 'nalox', name: 'Naloxon', ind: 'Opioid-Intoxikation', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', items: [{ l: 'fraktioniert, alle 2 min', fixed: 0.1 }] },
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'alle 2 min', perKg: 0.01 }] }],
+    adultMax: { v: 0.1, t: 'Ergebnis liegt über der Erwachsenen-Titrationsdosis von 0,1 mg – bei Jugendlichen die Erwachsenendosis erwägen.' },
+    notes: ['i.m. und intranasal möglich – laut Quelle mit Dosisanpassung, ohne Zahl.', 'Die SAA definiert „Kinder“ nicht in Jahren.'] },
+  { id: 'mid-sed', name: 'Midazolam', ind: 'Analgosedierung', g: 'Analgesie & Sedierung', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['kg', '<', 10]], msg: 'SAA/BPR: keine Anwendung bei Analgosedierung unter 10 kg.' }],
+    rules: [
+      { when: [['kg', '>', 10], ['kg', '<=', 50]], who: 'Kinder über 10 kg (auch Erwachsene unter 50 kg)', route: 'i.v. langsam', items: [{ l: 'Dosis', fixed: 1 }] },
+      { when: [['kg', '>', 50], ['age', '<=', 60]], who: 'Erwachsene / Jugendliche über 50 kg', route: 'i.v. langsam', items: [{ l: 'Dosis', fixed: 2 }], text: 'Bei einschränkenden Krankheiten 1 mg.' },
+      { when: [['age', '>', 60]], who: 'über 60 Jahre', route: 'i.v. langsam', items: [{ l: 'Dosis', fixed: 1 }] }],
+    notes: ['Analgosedierung zusammen mit Esketamin (SAA S. 61); gesonderte Kontraindikationen beachten.', 'Die Obergrenze 50 kg für die Kinderdosis ist von PDoc aus der Erwachsenengrenze abgeleitet.'] },
+
+  // Krampfanfall
+  { id: 'mid-se', name: 'Midazolam', ind: 'Status epilepticus', g: 'Krampfanfall', src: 'SAA', unit: 'mg', ka: true,
+    limits: [{ if: [['ageMonths', '<', 3]], msg: 'SAA Midazolam (S. 61): keine Anwendung bei Patienten unter 3 Monaten. (Der BPR Krampfanfall Kind nennt hier nur besondere Vorsicht und Dosiertabellen.)' }],
+    rules: [
+      { when: [['ageMonths', '>=', 3], ['ageMonths', '<=', 11]], who: '3–11 Monate', route: 'buccal', items: [{ l: 'Dosis', fixed: 2.5 }], text: 'Keine Repetition.' },
+      { when: [['age', '>=', 1], ['age', '<=', 4]], who: '1–4 Jahre', route: 'buccal', items: [{ l: 'Dosis', fixed: 5 }], text: 'Keine Repetition.' },
+      { when: [['age', '>=', 5], ['age', '<=', 9]], who: '5–9 Jahre', route: 'buccal', items: [{ l: 'Dosis', fixed: 7.5 }], text: 'Einmalige Repetition.' },
+      { when: [['age', '>=', 10], ['age', '<', 18]], who: 'ab 10 Jahren', route: 'buccal', items: [{ l: 'Dosis', fixed: 10 }], text: 'Einmalige Repetition.' },
+      { when: [['age', '<', 18], ['ageMonths', '>=', 3]], who: 'Kinder', route: 'i.v.', items: [{ l: 'Dosis', perKg: 0.1 }], text: 'Höchstens 1× Repetition (SAA S. 61).' },
+      { when: [['age', '<', 18], ['ageMonths', '>=', 3], ['kg', '<=', 10]], who: 'Kinder bis 10 kg', route: 'nasal (MAD)', items: [{ l: 'Dosis', fixed: 2.5 }], text: 'Keine Wiederholung (erst bei Kindern über 10 kg).' },
+      { when: [['age', '<', 18], ['ageMonths', '>=', 3], ['kg', '>', 10], ['kg', '<=', 20]], who: 'Kinder 10–20 kg', route: 'nasal (MAD)', items: [{ l: 'Dosis', fixed: 5 }], text: 'Höchstens 1 Repetition.' },
+      { when: [['age', '<', 18], ['ageMonths', '>=', 3], ['kg', '>', 20]], who: 'Kinder über 20 kg', route: 'nasal (MAD)', items: [{ l: 'Dosis', fixed: 10 }], text: 'Höchstens 1 Repetition.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', items: [{ l: 'Dosis', perKg: 0.1 }, { l: 'Maximaldosis gesamt', fixed: 20, total: true }], text: 'Einmalige Wiederholung.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.m. / nasal / buccal', items: [{ l: 'Dosis', fixed: 10 }, { l: 'Maximaldosis gesamt', fixed: 20, total: true }], text: 'Einmalige Wiederholung.' }],
+    notes: ['Antikonvulsive Therapie: „adäquat hohe Dosierung erforderlich, nicht titrieren“ (SAA S. 61). Buccal, nasal und i.v. sind Alternativen.', 'Nasal laut Quelle „ab dem 3. Lebensmonat“ – PDoc rechnet vorsichtshalber erst ab 3 vollendeten Monaten.', 'Für Kinder i.v. nennt die Quelle keine mg-Höchstdosis.'] },
+  { id: 'leve', name: 'Levetiracetam', ind: 'Status epilepticus – 2. Linie, Kinder', g: 'Krampfanfall', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o. über 5 min', items: [{ l: 'Dosis', perKgRange: [40, 60], max: 4500 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+  { id: 'phenob', name: 'Phenobarbital', ind: 'Status epilepticus – 2. Linie, Kinder', g: 'Krampfanfall', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'Dosis', perKg: 20, max: 1000 }], text: 'Höchstens 1 mg/kg/min (RCUK); GRC-Algorithmus: über 15 min.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+  { id: 'phenyt', name: 'Phenytoin', ind: 'Status epilepticus – 2. Linie, Kinder', g: 'Krampfanfall', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v. über 20 min', items: [{ l: 'Dosis', perKg: 20, max: 1500 }], text: 'Mit EKG- und Blutdruck-Monitoring.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }],
+    notes: ['Höchstdosis 1,5 g laut ERC/GRC- und RCUK-Algorithmus (nicht im Fließtext).'] },
+
+  // Hypoglykämie
+  { id: 'glc', name: 'Glucose', ind: 'Hypoglykämie', g: 'Hypoglykämie', src: 'SAA', unit: 'g', conc: [[0.1, '10 % (0,1 g/ml)'], [0.2, '20 % (0,2 g/ml)']],
+    rules: [
+      { when: [['kg', '<=', 30]], who: 'Kinder bis 30 kg', route: 'i.v.', items: [{ l: 'Dosis', perKg: 0.2 }] },
+      { when: [['kg', '>', 30]], who: 'Erwachsene und Kinder über 30 kg', route: 'i.v.', items: [{ l: 'Dosis', fixedRange: [8, 10] }] }],
+    notes: ['Höchstens 20%ige Lösung i.v. Repetitionen möglich. Bei wachen Patienten mit Schluckfähigkeit oral bevorzugen (SAA S. 54).', 'ERC/RCUK 2025 (Kinder): 0,2 g/kg i.v. (= 2 ml/kg Glucose 10 %), Kontrolle nach 5–10 min; oral 0,3 g/kg.'] },
+  { id: 'glucagon', name: 'Glukagon', ind: 'Hypoglykämie', g: 'Hypoglykämie', src: 'SAA', unit: 'mg', routeGaps: true,
+    rules: [
+      { when: [['kg', '>', 25]], who: 'über 25 kg', route: 'i.m.', items: [{ l: 'Dosis', fixed: 1 }] },
+      { when: [['kg', '<', 25]], who: 'unter 25 kg', route: 'i.m.', items: [{ l: 'Dosis', fixed: 0.5 }] },
+      { when: [['age', '>=', 4]], who: 'ab 4 Jahren', route: 'nasal', items: [{ l: 'Dosis', fixed: 3 }] }],
+    notes: ['Für genau 25 kg nennt die Quelle keine Zuordnung.'] },
+
+  // Blutung & Volumen
+  { id: 'txa', name: 'Tranexamsäure', ind: 'Blutung / Trauma', g: 'Blutung & Volumen', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['age', '<', 6]], msg: 'SAA/BPR: keine Anwendung bei Kindern unter 6 Jahren.' }],
+    rules: [{ when: [], route: 'i.v.', items: [{ l: 'langsam als Kurzinfusion über 15 min', perKg: 15, max: 1000 }], text: 'Nur innerhalb der ersten 3 h nach Trauma.' }],
+    notes: ['Nicht bei isoliertem Schädel-Hirn-Trauma, intrakranieller Blutung ohne Polytrauma oder gastrointestinaler Blutung (SAA S. 69).'] },
+  { id: 'txa-rcuk', name: 'Tranexamsäure', ind: 'Blutung / Trauma, Kinder', g: 'Blutung & Volumen', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v.', items: [{ l: 'Loading über 10 min', perKgRange: [15, 20], max: 1000 }, { l: 'danach pro Stunde', perKg: 2, unit: 'mg/h' }, { l: 'Erhaltung insgesamt höchstens', fixed: 1000, total: true }], text: 'Erhaltung über mindestens 8 h oder bis zum Stillen der Blutung.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+  { id: 'vel', name: 'Vollelektrolytlösung', ind: 'Volumentherapie', g: 'Blutung & Volumen', src: 'SAA', unit: 'ml',
+    rules: [
+      { when: [['age', '>', 12]], who: 'über 12 Jahre', route: 'i.v.', items: [{ l: 'Dosis', fixedRange: [500, 1000] }], text: 'Wiederholung möglich.' },
+      { when: [['age', '<=', 12]], who: 'bis 12 Jahre', route: 'i.v.', items: [{ l: 'Dosis', perKg: 10 }], text: 'Wiederholung möglich.' },
+      { when: [['age', '<=', 12]], who: 'Kinder mit thermischer Verletzung', route: 'i.v.', items: [{ l: 'Einzelgabe', perKg: 20 }, { l: 'höchstens pro Stunde', perKg: 10, unit: 'ml/h' }] },
+      { when: [['age', '>', 12]], who: 'Erwachsene mit thermischer Verletzung', route: 'i.v.', items: [], text: 'Höchstens 1 l/h (BPR Thermische Verletzung, S. 162).' }] },
+  { id: 'vol-rcuk', name: 'Volumen (Kristalloide)', ind: 'Schock, Kinder', g: 'Blutung & Volumen', src: 'RCUK', unit: 'ml', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'i.v./i.o.', items: [
+        { l: 'Bolus (hypovoläm, obstruktiv, distributiv)', perKg: 10 }, { l: 'hypovoläm/distributiv: insgesamt in der 1. Stunde', perKgRange: [40, 60] },
+        { l: 'kardiogener Schock: Bolus', perKg: 5 }, { l: 'hämorrhagischer Schock: Kristalloid bis', perKg: 20 }], text: 'Bolus wiederholbar.' },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'i.v.', text: 'Diese Quelle nennt nur Kinderdosen.' }] },
+
+  // Atemwege
+  { id: 'salb', name: 'Salbutamol', ind: 'Obstruktive Atemwegserkrankung', g: 'Atemwege', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['age', '<', 4]], msg: 'SAA/BPR: Altersbegrenzung unter 4 Jahren.' }],
+    rules: [
+      { when: [['age', '>', 12]], who: 'über 12 Jahre', route: 'inhalativ', items: [{ l: 'Dosis', fixed: 2.5 }] },
+      { when: [['age', '>=', 4], ['age', '<=', 12]], who: '4–12 Jahre', route: 'inhalativ', items: [{ l: 'Dosis', fixed: 1.25 }] }],
+    notes: ['Einmalige Wiederholung nach 10 min.', 'ERC/RCUK 2025 (Kinder): vernebelt 2,5–5 mg.'] },
+  { id: 'pred-asthma', name: 'Prednisolon', ind: 'Schweres Asthma, Kinder', g: 'Atemwege', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'oral oder i.v.', items: [{ l: 'Dosis', perKgRange: [1, 2], max: 40 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'oral oder i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+  { id: 'dexa-asthma', name: 'Dexamethason', ind: 'Schweres Asthma, Kinder', g: 'Atemwege', src: 'RCUK', unit: 'mg', ka: true,
+    rules: [
+      { when: [['age', '<', 18]], who: 'Kinder', route: 'Weg nicht angegeben', items: [{ l: 'Dosis', perKgRange: [0.3, 0.6], max: 16 }] },
+      { when: [['age', '>=', 18]], who: 'Erwachsene', route: 'oral oder i.v.', text: 'Diese Quelle nennt nur die Kinderdosis.' }] },
+
+  // Sonstige
+  { id: 'dimen', name: 'Dimenhydrinat', ind: 'Übelkeit / Erbrechen', g: 'Sonstige', src: 'SAA', unit: 'mg',
+    rules: [
+      { when: [['age', '>', 14]], who: 'Erwachsene und Kinder über 14 Jahre', route: 'i.v. langsam', items: [{ l: 'Dosis', fixed: 62 }] },
+      { when: [['age', '>=', 6], ['age', '<=', 14]], who: '6–14 Jahre', route: 'i.v. oder rektal', items: [{ l: 'Dosis', fixed: 40 }] },
+      { when: [['age', '>=', 1], ['age', '<', 6]], who: '1 bis unter 6 Jahre', route: 'rektal', items: [{ l: 'Dosis', fixed: 40 }] },
+      { when: [['age', '<', 1]], who: 'unter 1 Jahr', route: 'rektal', text: 'Keine rektale Anwendung unter 1 Jahr.' }] },
+  { id: 'bscop', name: 'Butylscopolamin', ind: 'Kolik / Spasmen', g: 'Sonstige', src: 'SAA', unit: 'mg',
+    limits: [{ if: [['age', '<', 12]], msg: 'SAA/BPR: keine Anwendung unter 12 Jahren.' }],
+    rules: [{ when: [], route: 'i.v. langsam', items: [{ l: 'Dosis', perKg: 0.3, max: 20 }], text: 'Repetition nach 5 min möglich.' }],
+    notes: ['Ob „max. 20 mg“ die Einzel- oder die Gesamtdosis meint, lässt die Quelle offen (SAA S. 46).'] },
+  { id: 'para', name: 'Paracetamol', ind: 'Schmerz / Fieber', g: 'Sonstige', src: 'SAA', unit: 'mg', routeGaps: true,
+    rules: [
+      { when: [['kg', '>=', 15], ['kg', '<=', 50]], who: '15–50 kg', route: 'i.v.', items: [{ l: 'Dosis', perKg: 15 }] },
+      { when: [['kg', '>', 50]], who: 'über 50 kg', route: 'i.v.', items: [{ l: 'Dosis', fixed: 1000 }] },
+      { when: [['kg', '>=', 7], ['kg', '<=', 12]], who: '7–12 kg', route: 'rektal', items: [{ l: 'Dosis', fixed: 125 }] },
+      { when: [['kg', '>=', 13], ['kg', '<=', 25]], who: '13–25 kg', route: 'rektal', items: [{ l: 'Dosis', fixed: 250 }] },
+      { when: [['kg', '>=', 26], ['kg', '<=', 43]], who: '26–43 kg', route: 'rektal', items: [{ l: 'Dosis', fixed: 500 }] }],
+    notes: ['i.v. als einmalige Kurzinfusion über 15 min, keine Repetition. Abstand zur letzten Gabe über 6 h (SAA S. 65).', 'Zwischen den rektalen Gewichtsbändern (z. B. 12–13 kg) nennt die Quelle keine Dosis.'] },
+];
+const GROUPS = ['Reanimation', 'Anaphylaxie', 'Analgesie & Sedierung', 'Krampfanfall', 'Hypoglykämie', 'Blutung & Volumen', 'Atemwege', 'Herz & Kreislauf', 'Sonstige', 'Hypnotika', 'Relaxanzien & Antagonisten', 'Opioide (Anästhesie)', 'Intensiv', 'Schmerz & Übelkeit'];
+
+/* ───────────── Ergänzung Version 2: Fachinformationen und restliche SAA ─────────────
+   Quelle je Eintrag in ref/url. FIDE = für Deutschland gültige Fachinformation (DE, DE/AT gemeinsam, EU-zentral),
+   FIEU = Fachinformation desselben Wirkstoffs aus einem anderen EU-Land bzw. UK. */
+(() => {
+  const ad = ['age', '>=', 18], ch = ['age', '<', 18];
+  const R = (when, who, route, items, text) => ({ when, who, route, items: items || [], text: text || '' });
+  const pk = (l, a, b, o) => Object.assign({ l }, b != null ? { perKgRange: [a, b] } : { perKg: a }, o || {});
+  const fx = (l, a, b, o) => Object.assign({ l }, b != null ? { fixedRange: [a, b] } : { fixed: a }, o || {});
+  const SAAURL = SRC.SAA.url;
+  const saa = (p) => ({ src: 'SAA', ref: `(${p})`, url: SAAURL });
+  const OB = 'Bei Adipositas laut Fachinformation';
+
+  DRUGS.push(
+  /* ─── SAA/BPR 2025: bisher fehlende Einträge ─── */
+  { id: 'adr-brady', name: 'Adrenalin', ind: 'Instabile Bradykardie', g: 'Herz & Kreislauf', ...saa('S. 49'), unit: 'µg',
+    rules: [R([ad], 'Erwachsene', 'i.v. Bolus', [fx('jede Minute (Verdünnung 1 mg/100 ml)', 5)], 'Bis adäquater Herzfrequenzanstieg; bei erneutem Abfall erneuter Bolus.'),
+      R([ad], 'Erwachsene', 'Perfusor', [fx('Laufrate bei 1 mg/100 ml', 30, null, { unit: 'ml/h' })], '30 ml/h entsprechen 5 µg/min (Umrechnung von PDoc).')],
+    notes: ['Bei Wirkungslosigkeit von Atropin (SAA Atropin).', 'Die SAA nennt keine Altersgrenze; die Beschränkung auf Erwachsene ist von PDoc.'] },
+  { id: 'adr-nls', name: 'Adrenalin', ind: 'Reanimation Neugeborene', g: 'Reanimation', ...saa('S. 92, BPR NLS'), unit: 'mg',
+    rules: [R([['ageMonths', '<', 1]], 'Neugeborene unmittelbar nach der Geburt', 'i.v. (i.o.)', [pk('Initialdosis', 0.01), pk('Repetition alle 4 min', 0.01, 0.03)], 'Wenn HF < 60/min trotz suffizienter Beatmung und Thoraxkompression.'),
+      R([['ageMonths', '>=', 1]], '', 'i.v.', [], 'Nur für Neugeborene – siehe Adrenalin Reanimation.')],
+    notes: ['Der BPR NLS gilt ausschließlich unmittelbar nach der Geburt (S. 92). Danach gilt die Kinderreanimation (PLS, S. 88) – Eintrag „Adrenalin – Reanimation“.'] },
+  { id: 'ibu-saa', name: 'Ibuprofen', ind: 'Schmerz (NRS ≥ 3) / Fieber nach Fieberkrampf', g: 'Sonstige', ...saa('S. 57'), unit: 'mg', routeGaps: true,
+    limits: [{ if: [['ageMonths', '<', 6]], msg: 'SAA/BPR: keine Anwendung unter 6 Monaten.' }, { if: [['kg', '<', 7]], msg: 'SAA/BPR: keine Anwendung unter 7 kg.' }],
+    rules: [R([['kg', '>=', 7], ['kg', '<=', 9]], '7–9 kg (6–11 Monate)', 'p.o. (Suspension)', [fx('Einzeldosis', 50)]),
+      R([['kg', '>=', 10], ['kg', '<=', 15]], '10–15 kg (1–3 Jahre)', 'p.o. (Suspension)', [fx('Einzeldosis', 100)]),
+      R([['kg', '>=', 16], ['kg', '<=', 19]], '16–19 kg (4–5 Jahre)', 'p.o. (Suspension)', [fx('Einzeldosis', 150)]),
+      R([['kg', '>=', 20], ['kg', '<=', 39]], '20–39 kg (6–11 Jahre)', 'p.o. (Suspension)', [fx('Einzeldosis', 200)]),
+      R([['kg', '>', 40]], 'über 40 kg (über 12 Jahre)', 'p.o. (Suspension)', [pk('Einzeldosis', 7.5), fx('Tageshöchstdosis Erwachsene', 1200, null, { total: true })]),
+      R([ad], 'ab 18 Jahren', 'i.v.', [fx('Einzeldosis', 600), fx('Tageshöchstdosis', 1200, null, { total: true })])],
+    notes: ['Keine Repetition; Abstand zur letzten Gabe über 6 h.', 'Bei Kleinkindern alternativ Suppositorium ohne Dosisanpassung.', 'Zwischen den Gewichtsbändern (9–10, 15–16, 19–20, 39–40 kg) nennt die Quelle keine Dosis.'] },
+  { id: 'pred-obst', name: 'Prednisolon', ind: 'Bronchialobstruktion', g: 'Atemwege', ...saa('S. 66'), unit: 'mg',
+    rules: [R([['age', '>', 12]], 'über 12 Jahre', 'i.v.', [fx('Einzeldosis', 80)]),
+      R([['age', '<=', 12]], 'bis 12 Jahre', 'i.v.', [pk('Einzeldosis', 2, null, { max: 80 })]),
+      R([['age', '<=', 12]], 'bis 12 Jahre', 'rektal', [fx('Alternative', 100)])],
+    notes: ['Wirkeintritt verzögert, Wirkdauer 4–6 h.'] },
+  { id: 'pred-krupp', name: 'Prednisolon', ind: 'Pseudokrupp', g: 'Atemwege', ...saa('S. 66'), unit: 'mg',
+    rules: [R([], 'Kleinkinder', 'rektal', [fx('Einzeldosis', 100)])] },
+  { id: 'ipra', name: 'Ipratropiumbromid', ind: 'Bronchialobstruktion', g: 'Atemwege', ...saa('S. 58'), unit: 'mg',
+    limits: [{ if: [['age', '<', 6]], msg: 'SAA/BPR: keine Anwendung unter 6 Jahren.' }],
+    rules: [R([['age', '>', 12]], 'über 12 Jahre', 'Inhalation', [fx('Einzeldosis', 0.5)], 'Repetition nach 30 min möglich.'),
+      R([['age', '>=', 6], ['age', '<=', 12]], '6–12 Jahre', 'Inhalation', [fx('Einzeldosis', 0.25)], 'Repetition nach 30 min möglich.')] },
+  { id: 'ass', name: 'Acetylsalicylsäure', ind: 'Akutes Koronarsyndrom', g: 'Herz & Kreislauf', ...saa('S. 43'), unit: 'mg',
+    limits: [{ if: [ch], msg: 'SAA/BPR: Anwendung durch Notfallsanitäter erst ab 18 Jahren.' }],
+    rules: [R([], 'Erwachsene', 'i.v. langsam', [fx('Einmalgabe', 250)]), R([], 'Erwachsene', 'oral', [fx('Einmalgabe', 200)])], notes: ['Keine Repetition.'] },
+  { id: 'hep-saa', name: 'Heparin', ind: 'ACS / Lungenembolie / akuter arterieller Verschluss', g: 'Herz & Kreislauf', ...saa('S. 56'), unit: 'I.E.',
+    rules: [R([], 'alle', 'i.v.', [fx('Einmalgabe', 5000)], 'Keine Repetition. Nicht gewichtsbezogen.')], notes: ['Unterschiedliche Konzentrationen verfügbar (25.000 I.E./ml und 5.000 I.E./ml).'] },
+  { id: 'furo', name: 'Furosemid', ind: 'Kardiales Lungenödem', g: 'Herz & Kreislauf', ...saa('S. 52'), unit: 'mg',
+    limits: [{ if: [['age', '<', 12]], msg: 'SAA/BPR: keine Anwendung unter 12 Jahren.' }],
+    rules: [R([], 'ab 12 Jahren', 'i.v. langsam', [fx('Einzeldosis', 20), fx('mit einmaliger Repetition nach 15 min gesamt', 40, null, { total: true })])] },
+  { id: 'gtn', name: 'Glyceroltrinitrat', ind: 'Lungenödem / hypertensiver Notfall kardial / Myokardinfarkt', g: 'Herz & Kreislauf', ...saa('S. 55'), unit: 'mg',
+    limits: [{ if: [['age', '<', 12]], msg: 'SAA/BPR: keine Anwendung unter 12 Jahren.' }],
+    rules: [R([], 'ab 12 Jahren', 'sublingual (Spray)', [fx('1 Hub', 0.4), fx('mit einmaliger Repetition nach 5 min gesamt', 0.8, null, { total: true })], 'Vorher sicheren i.v.-Zugang legen. Keine Gabe bei RRsys unter 100 mmHg.')] },
+  { id: 'ura-saa', name: 'Urapidil', ind: 'Hypertensiver Notfall / Aortensyndrom / Schlaganfall', g: 'Herz & Kreislauf', ...saa('S. 70'), unit: 'mg',
+    limits: [{ if: [['age', '<', 12]], msg: 'SAA/BPR: keine Anwendung unter 12 Jahren.' }],
+    rules: [R([], 'ab 12 Jahren', 'i.v. langsam', [fx('Einzeldosis, Repetition nach 5 min möglich', 5), fx('Maximaldosis', 25, null, { total: true })])],
+    notes: ['Aortensyndrom: Ziel RRsys 100–120 mmHg laut SAA; der BPR Hypertensiver Notfall (S. 132) nennt unter 140 mmHg. Schlaganfall: moderate Senkung, nicht unter RRsys 180 mmHg.'] },
+
+  /* ─── Hypnotika ─── */
+  { id: 'prop-einl', name: 'Propofol', ind: 'Narkoseeinleitung', g: 'Hypnotika', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Propofol B. Braun 1 % (10 mg/ml), B. Braun Melsungen AG, Belgien, Stand 02/2022 (genehmigt 08/2025)', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc677d1e5c015ab3dec68b',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: nicht unter 1 Monat.' }],
+    rules: [R([ad, ['age', '<=', 55]], 'Erwachsene bis 55 Jahre', 'i.v.', [pk('Einleitung', 1.5, 2.5)], 'Titration 20–40 mg alle 10 s.'),
+      R([ad], 'Ältere / ASA III–IV', 'i.v.', [pk('reduzierte Gesamtdosis, Untergrenze', 1)], 'Ca. 20 mg alle 10 s, keine schnelle Bolusgabe.'),
+      R([['age', '>', 8], ch], 'Kinder über 8 Jahre', 'i.v.', [pk('Einleitung (ca.)', 2.5)]),
+      R([['age', '>=', 4], ['age', '<=', 8]], 'Kinder 4–8 Jahre', 'i.v.', [], 'Keine eigene Zahl: zwischen den Angaben, nach Alter und Gewicht anpassen.'),
+      R([['ageMonths', '>=', 1], ['age', '<=', 3]], 'Kinder 1 Monat bis 3 Jahre', 'i.v.', [pk('Einleitung', 2.5, 4)])],
+    notes: ['Propofol 2 % (UK-Fachinformation, Aspen 08/2025): gleiche mg/kg-Werte, für Narkose und prozedurale Sedierung aber erst bei Kindern über 3 Jahren; Bolusgabe nicht empfohlen.', 'Die Fachinformation nennt keinen besonderen Gewichtsbezug.'] },
+  { id: 'prop-erh', name: 'Propofol', ind: 'Narkoseaufrechterhaltung', g: 'Hypnotika', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Propofol B. Braun 1 %, B. Braun Melsungen AG, Belgien, Stand 02/2022', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc677d1e5c015ab3dec68b',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: nicht unter 1 Monat.' }],
+    rules: [R([ad], 'Erwachsene', 'i.v. Dauerinfusion', [pk('Laufrate', 4, 12, { unit: 'mg/h' })]),
+      R([ad], 'Erwachsene', 'i.v. Bolus', [fx('Repetitionsbolus', 25, 50)]),
+      R([ch], 'Kinder ab 1 Monat', 'i.v. Dauerinfusion', [pk('Laufrate', 9, 15, { unit: 'mg/h' })])],
+    notes: ['Ältere, schlechter Allgemeinzustand, ASA III/IV, Hypovolämie: ggf. weiter reduzieren. Kinder 1 Monat bis 3 Jahre brauchen ggf. mehr.', 'Infusionssystem max. 12 h, Anwendung max. 7 Tage.'] },
+  { id: 'prop-icu', name: 'Propofol', ind: 'Sedierung auf der Intensivstation', g: 'Intensiv', src: 'FIEU', unit: 'mg',
+    ref: 'Propofol B. Braun 1 %, B. Braun Melsungen AG, Belgien, Stand 02/2022', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc677d1e5c015ab3dec68b',
+    limits: [{ if: [['age', '<=', 16]], msg: 'Fachinformation: nicht bei Patienten von 16 Jahren oder jünger.' }],
+    rules: [R([], 'über 16 Jahre, beatmet', 'i.v. Dauerinfusion', [pk('Laufrate', 0.3, 4, { unit: 'mg/h' })])],
+    notes: ['Propofol-Infusionssyndrom meist nach über 4 mg/kg/h über mehr als 48 h (Abschnitt 4.4).', 'Max. 7 Tage. TCI nicht empfohlen.'] },
+  { id: 'prop-sed', name: 'Propofol', ind: 'Prozedurale Sedierung', g: 'Hypnotika', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Propofol B. Braun 1 %, B. Braun Melsungen AG, Belgien, Stand 02/2022', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc677d1e5c015ab3dec68b',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: nicht unter 1 Monat.' }],
+    rules: [R([ad], 'Erwachsene', 'i.v. über 1–5 min', [pk('Beginn', 0.5, 1)]),
+      R([ad], 'Erwachsene', 'i.v. Dauerinfusion', [pk('Erhaltung', 1.5, 4.5, { unit: 'mg/h' })]),
+      R([ad], 'Erwachsene', 'i.v. Bolus', [fx('Zusatzbolus', 10, 20)]),
+      R([ch], 'Kinder ab 1 Monat', 'i.v.', [pk('Beginn', 1, 2), pk('Zusatzbolus, höchstens', 1)]),
+      R([ch], 'Kinder ab 1 Monat', 'i.v. Dauerinfusion', [pk('Erhaltung', 1.5, 9, { unit: 'mg/h' })])],
+    notes: ['Über 55 Jahre und ASA III/IV: niedriger und langsamer.', 'Nicht durch die Person verabreichen, die den Eingriff durchführt.'] },
+  { id: 'etom', name: 'Etomidat', ind: 'Narkoseeinleitung', g: 'Hypnotika', src: 'FIAT', unit: 'mg',
+    ref: 'Etomidat-Lipuro, B. Braun, Österreich, Stand 07/2022; Ältere und 60-mg-Grenze aus Etomidate-Lipuro Belgien 09/2024', url: 'https://medikamente.basg.gv.at/documents/1-23484__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [['ageMonths', '<', 6]], soft: true, msg: 'Fachinformation (AT, Abschnitt 4.3): Neugeborene und Säuglinge bis 6 Monate nur bei zwingender Indikation im Krankenhaus.' }],
+    rules: [R([['age', '>=', 15]], 'Erwachsene und Jugendliche', 'i.v. langsam (ca. 30 s)', [pk('Einleitung', 0.15, 0.3), fx('Gesamtdosis höchstens', 60, null, { total: true })]),
+      R([ad], 'Ältere', 'i.v.', [pk('Einleitung', 0.15, 0.2), fx('Gesamtdosis höchstens', 60, null, { total: true })]),
+      R([['age', '<', 15]], 'Kinder unter 15 Jahren', 'i.v.', [pk('Einleitung', 0.15, 0.3), pk('ggf. bis zu 30 % mehr: höchstens (Umrechnung PDoc)', 0.39)])],
+    notes: ['Die Gesamtgrenze von 60 mg (3 Ampullen) steht im Erwachsenenabsatz; ob sie für Kinder gilt, sagt die Fachinformation nicht.', 'Leberzirrhose, Vorbehandlung mit Neuroleptika/Opioiden/Sedativa: reduzieren.', 'Die belgische Fassung nennt 0,3 mg/kg ohne Spanne und keine Altersgrenze.'] },
+  { id: 'thio', name: 'Thiopental', ind: 'Narkoseeinleitung', g: 'Hypnotika', src: 'FIEU', unit: 'mg',
+    ref: 'Thiopental 500 mg, Panpharma, UK (emc), Revision 02/2024; Erwachsenendosis auch Thiopental Panpharma 1 g, Schweden, 02/2023', url: 'https://www.medicines.org.uk/emc/product/9376/smpc',
+    rules: [R([ad], 'Erwachsene', 'i.v.', [fx('Testdosis', 25, 75), pk('Einleitung', 4, 6), fx('Nachinjektion', 25, 50)]),
+      R([['ageMonths', '<', 1]], 'Neugeborene', 'i.v.', [pk('Einleitung', 3, 4), pk('danach nach Bedarf', 1)]),
+      R([['ageMonths', '>=', 1], ['age', '<', 1]], 'Säuglinge', 'i.v.', [pk('Einleitung', 5, 8), pk('danach nach Bedarf', 1)]),
+      R([['age', '>=', 1], ch], 'Kinder', 'i.v.', [pk('Einleitung', 5, 6), pk('danach nach Bedarf', 1)])],
+    notes: ['Titrieren; Kinderdosen „indikativ“. Altersgrenzen Neugeborene/Säuglinge/Kinder sind in der Fachinformation nicht genau definiert.', 'Adipöse brauchen mehr als Schlanke gleichen Gewichts (ohne Bezugsgewicht).', 'Am vollständigen Originaltext der UK-Fachinformation geprüft.'] },
+  { id: 'thio-icp', name: 'Thiopental', ind: 'Krampfanfall / Hirndrucksenkung', g: 'Intensiv', src: 'FIEU', unit: 'mg',
+    ref: 'Thiopental 500 mg, Panpharma, UK (emc), Revision 02/2024', url: 'https://www.medicines.org.uk/emc/product/9376/smpc',
+    rules: [R([ad], 'Erwachsene', 'i.v.', [fx('Krampfanfall', 75, 125)]),
+      R([ch], 'Kinder', 'i.v.', [pk('Krampfanfall initial', 2), pk('höchstens pro Stunde', 5, null, { unit: 'mg/h' })]),
+      R([ad], 'Erwachsene, kontrolliert beatmet', 'i.v. Bolus', [pk('Hirndrucksenkung', 1.5, 3)], 'Hirndruck bei Kindern: Sicherheit nicht belegt.')],
+    notes: ['Am vollständigen Originaltext der UK-Fachinformation geprüft.'] },
+  { id: 'ket', name: 'Ketamin (Racemat)', ind: 'Narkose', g: 'Hypnotika', src: 'FIEU', unit: 'mg',
+    ref: 'Ketalar 10 mg/ml, Pfizer Ltd, UK (emc), Revision 10/2024', url: 'https://www.medicines.org.uk/emc/product/2231/smpc',
+    rules: [R([], 'Erwachsene, Ältere und Kinder', 'i.v. langsam (60 s)', [pk('Einleitung (Mittel 2 mg/kg)', 1, 4.5)]),
+      R([], 'Erwachsene, Ältere und Kinder', 'i.m.', [pk('Einleitung', 6.5, 13), pk('Diagnostik ohne starke Schmerzen', 4)], 'Repetition i.v. oder i.m.: halbe bis volle Einleitungsdosis.'),
+      R([], 'Erwachsene, Ältere und Kinder', 'i.v. Infusion', [pk('Einleitung per Infusion', 0.5, 2), pk('Aufrechterhaltung', 10, 45, { unit: 'µg/min' })]),
+      R([], 'Geburtshilfe', 'i.v.', [pk('vaginale Geburt / Sectio', 0.2, 1)])],
+    notes: ['Analgesiedosen enthält diese Fachinformation nicht.', 'SAA/BPR (Esketamin): „bei Verwendung von Ketamin: Dosisverdoppelung“.', 'Deutsche Racemat-Präparate nicht geprüft.'] },
+  { id: 'esk-narkose', name: 'Esketamin', ind: 'Narkose', g: 'Hypnotika', src: 'FIAT', unit: 'mg',
+    ref: 'Ketanest S 5 mg/ml und 25 mg/ml, Pfizer Corporation Austria, Österreich, Stand 04/2021 (deutsche Fassung 11/2023 nicht gelesen)', url: 'https://medikamente.basg.gv.at/documents/1-22525__DOTC_FACH_INFO.pdf',
+    rules: [R([], 'Erwachsene und Kinder', 'i.v. langsam', [pk('Einleitung', 0.5, 1)]),
+      R([], 'Erwachsene und Kinder', 'i.m.', [pk('Einleitung', 2, 4)], 'Repetition alle 10–15 min mit halber Initialdosis.'),
+      R([], 'Erwachsene und Kinder', 'i.v. Dauerinfusion', [pk('Aufrechterhaltung', 0.5, 3, { unit: 'mg/h' }), pk('Ergänzung Regionalanästhesie', 0.125, 0.25, { unit: 'mg/h' })])],
+    notes: ['Polytrauma/schlechter Allgemeinzustand: reduzieren. Leberinsuffizienz: Reduktion erwägen.', 'Österreichische Fassung von 04/2021; die deutsche Fassung (11/2023) wurde nicht gelesen.'] },
+  { id: 'esk-analg', name: 'Esketamin', ind: 'Analgesie (Fachinformation)', g: 'Intensiv', src: 'FIAT', unit: 'mg',
+    ref: 'Ketanest S, Pfizer Corporation Austria, Österreich, Stand 04/2021', url: 'https://medikamente.basg.gv.at/documents/1-22525__DOTC_FACH_INFO.pdf',
+    rules: [R([], 'Notfallmedizin', 'i.v. langsam', [pk('Analgesie', 0.125, 0.25)]),
+      R([], 'Notfallmedizin', 'i.m.', [pk('Analgesie', 0.25, 0.5)]),
+      R([], 'Intubierte Intensivpatienten', 'i.v.', [pk('Bolus', 0.25), pk('Dauerinfusion', 0.2, 0.5, { unit: 'mg/h' }), pk('Dauerinfusion höchstens', 1.5, null, { unit: 'mg/h', total: true })], 'Mit Benzodiazepin; 4–6 Wochen nicht überschreiten.'),
+      R([], 'Status asthmaticus', 'i.v.', [pk('Dosis', 0.5, 1), pk('höchstens', 2.5, null, { total: true })])] },
+  { id: 'mid-praem', name: 'Midazolam', ind: 'Prämedikation', g: 'Hypnotika', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Midazolam 2 mg/ml, Aurum Pharmaceuticals Ltd, UK (emc), Revision 08/2023', url: 'https://www.medicines.org.uk/emc/product/3693/smpc',
+    limits: [{ if: [['ageMonths', '<', 6]], msg: 'Fachinformation: unter 6 Monaten nicht empfohlen.' }],
+    rules: [R([ad, ['age', '<', 60]], 'Erwachsene unter 60 Jahren', 'i.v.', [fx('Dosis, wiederholbar', 1, 2)]),
+      R([ad, ['age', '<', 60]], 'Erwachsene unter 60 Jahren', 'i.m.', [pk('Dosis', 0.07, 0.1)]),
+      R([ad], 'ab 60 Jahren oder geschwächt/chronisch krank', 'i.v.', [fx('Startdosis, langsam titrieren', 0.5)]),
+      R([ad], 'ab 60 Jahren oder geschwächt/chronisch krank', 'i.m.', [pk('Dosis', 0.025, 0.05)]),
+      R([ch], 'Kinder ab 6 Monaten', 'rektal', [pk('Dosis', 0.3, 0.5)]),
+      R([['age', '>=', 1], ['age', '<=', 15]], 'Kinder 1–15 Jahre', 'i.m. (nur ausnahmsweise)', [pk('Dosis', 0.08, 0.2)])],
+    notes: ['20–60 min vor der Einleitung (rektal 15–30 min). Bei Opioid-Kombination reduzieren.', 'Gleiche Werte in Midazolam-hameln (Österreich, 11/2025).'] },
+  { id: 'mid-einl', name: 'Midazolam', ind: 'Narkoseeinleitung (Erwachsene)', g: 'Hypnotika', src: 'FIEU', unit: 'mg',
+    ref: 'Midazolam 2 mg/ml, Aurum Pharmaceuticals Ltd, UK (emc), Revision 08/2023', url: 'https://www.medicines.org.uk/emc/product/3693/smpc',
+    limits: [{ if: [ch], msg: 'Fachinformation: keine Einleitungsdosis für Kinder angegeben.' }],
+    rules: [R([['age', '<', 60]], 'unter 60, prämediziert', 'i.v.', [pk('Einleitung', 0.15, 0.2)]),
+      R([['age', '<', 60]], 'unter 60, nicht prämediziert', 'i.v.', [pk('Einleitung', 0.3, 0.35), pk('in resistenten Fällen gesamt bis', 0.6, null, { total: true })]),
+      R([], 'ab 60 oder geschwächt, prämediziert', 'i.v.', [pk('Einleitung', 0.05, 0.15)]),
+      R([['age', '>=', 60]], 'ab 60, nicht prämediziert', 'i.v.', [pk('Einleitung', 0.15, 0.3)]),
+      R([], 'nicht prämediziert mit schwerer Allgemeinerkrankung', 'i.v.', [pk('Einleitung', 0.15, 0.25)])],
+    notes: ['Inkremente höchstens 5 mg über 20–30 s, 2 min Abstand. Mit anderen Einleitungsmitteln Startdosen ggf. bis auf 25 % reduzieren.', 'Ergänzung Kombinationsnarkose (Erwachsene): Bolus 0,03–0,1 mg/kg oder Infusion 0,03–0,1 mg/kg/h.'] },
+  { id: 'mid-icu', name: 'Midazolam', ind: 'Sedierung auf der Intensivstation', g: 'Intensiv', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Midazolam 2 mg/ml, Aurum Pharmaceuticals Ltd, UK (emc), Revision 08/2023', url: 'https://www.medicines.org.uk/emc/product/3693/smpc',
+    rules: [R([ad], 'Erwachsene', 'i.v.', [pk('Aufsättigung in Schritten von 1–2,5 mg', 0.03, 0.3), pk('Erhaltung', 0.03, 0.2, { unit: 'mg/h' })]),
+      R([['ageMonths', '<', 6]], 'Neugeborene bis 32 SSW', 'i.v. Dauerinfusion', [pk('Startrate', 0.03, null, { unit: 'mg/h' })], 'Keine Aufsättigung; nach 24 h neu bewerten.'),
+      R([['ageMonths', '<', 6]], 'Neugeborene über 32 SSW bis 6 Monate', 'i.v. Dauerinfusion', [pk('Startrate', 0.06, null, { unit: 'mg/h' })], 'Keine Aufsättigung.'),
+      R([['ageMonths', '>=', 6], ch], 'Kinder ab 6 Monaten, intubiert', 'i.v.', [pk('Aufsättigung über 2–3 min', 0.05, 0.2), pk('Erhaltung', 0.06, 0.12, { unit: 'mg/h' })], 'Rate in ca. 25-%-Schritten anpassen.')],
+    notes: ['Bei Hypovolämie, Vasokonstriktion, Hypothermie Aufsättigung reduzieren oder weglassen.', 'Kinder unter 15 kg: Konzentration höchstens 1 mg/ml.'] },
+
+  /* ─── Relaxanzien und Antagonisten ─── */
+  { id: 'roc-int', name: 'Rocuronium', ind: 'Intubation / Blitzeinleitung', g: 'Relaxanzien & Antagonisten', src: 'FIDE', unit: 'mg', ka: true, obese: true,
+    ref: 'Rocuroniumbromid Hikma 10 mg/ml, Hikma, Deutschland, Stand 02/2026 (identisch Esmeron UK 02/2026)', url: 'https://www.hikma.com/media/4avf2hak/de-spc-rocuroiumbromid-hikma-var025_clean.pdf',
+    rules: [R([ad], 'Erwachsene (auch Ältere, Leber-/Niereninsuffizienz)', 'i.v.', [pk('Intubation Routine', 0.6)]),
+      R([ad], 'Erwachsene', 'i.v. (Blitzeinleitung)', [pk('Blitzeinleitung', 1.0), pk('Alternative: Intubation nach 90 s', 0.6)], 'Ältere/Organinsuffizienz mit erwarteter längerer Wirkdauer: 0,6 mg/kg erwägen.'),
+      R([ch], 'Kinder 0–17 Jahre', 'i.v.', [pk('Intubation („ähnlich wie Erwachsene“)', 0.6)], 'Blitzeinleitung bei Kindern und Jugendlichen nicht empfohlen. Bei Neugeborenen und Säuglingen längere Wirkdauer.')],
+    notes: ['Initialdosen bis 2 mg/kg in Studien – kein Maximum.', 'Adipositas (≥ 30 % über Idealgewicht): Dosis „unter Berücksichtigung des Idealgewichts reduzieren“ – PDoc rechnet mit dem tatsächlichen Gewicht und warnt.'] },
+  { id: 'roc-erh', name: 'Rocuronium', ind: 'Erhaltung / Dauerinfusion', g: 'Relaxanzien & Antagonisten', src: 'FIDE', unit: 'mg', ka: true, obese: true,
+    ref: 'Rocuroniumbromid Hikma 10 mg/ml, Hikma, Deutschland, Stand 02/2026', url: 'https://www.hikma.com/media/4avf2hak/de-spc-rocuroiumbromid-hikma-var025_clean.pdf',
+    rules: [R([ad], 'Erwachsene', 'i.v. Bolus', [pk('Erhaltungsdosis', 0.15), pk('reduziert (lange Inhalationsanästhesie, Ältere, Organinsuffizienz)', 0.075, 0.1)], 'Nachdosieren bei 25 % Zuckungsamplitude bzw. 2–3 TOF-Antworten.'),
+      R([ad], 'Erwachsene', 'i.v. Infusion', [pk('Initialdosis vor Infusion', 0.6), pk('intravenöse Anästhesie', 0.3, 0.6, { unit: 'mg/h' }), pk('Inhalationsanästhesie / Ältere / Organinsuffizienz', 0.3, 0.4, { unit: 'mg/h' })]),
+      R([ad], 'Erwachsene Intensivstation', 'i.v. Infusion', [pk('1. Stunde', 0.3, 0.6, { unit: 'mg/h' })], 'In den folgenden 6–12 h je nach Ansprechen reduzieren; bis 7 Tage untersucht. Bei Älteren nicht empfohlen.'),
+      R([ch], 'Kinder 0–17 Jahre', 'i.v.', [pk('Erhaltung („ähnlich wie Erwachsene“)', 0.15), pk('Infusion wie Erwachsene', 0.3, 0.6, { unit: 'mg/h' })], 'Kinder 2–11 Jahre brauchen ggf. höhere Infusionsraten. Langzeitrelaxierung auf der Intensivstation bei Kindern nicht empfohlen.')] },
+  { id: 'succ', name: 'Succinylcholin', ind: 'Intubation', g: 'Relaxanzien & Antagonisten', src: 'FIAT', unit: 'mg',
+    ref: 'Lysthenon 0,1 g/5 ml, Evolan Pharma AB, Österreich, Stand 04/2026 (deutsche Fassung nicht gelesen)', url: 'https://medikamente.basg.gv.at/documents/8594__DOTC_FACH_INFO.pdf',
+    rules: [R([['age', '>=', 12]], 'ab 12 Jahren und Erwachsene', 'i.v.', [pk('Intubation', 1, 1.5, { scalar: 'IBW_OB' })]),
+      R([['age', '>=', 1], ['age', '<', 12]], 'Kinder 1–12 Jahre', 'i.v.', [pk('Intubation', 1, null, { scalar: 'IBW_OB' })]),
+      R([['age', '<', 1]], 'Neugeborene und Säuglinge', 'i.v.', [pk('Intubation', 1, 2, { scalar: 'IBW_OB' })])],
+    notes: ['„Bei übergewichtigen Patienten … nach dem Idealgewicht“. PDoc nutzt das ideale KG ab BMI 30.', 'Lysthenon (AT): keine Nachinjektion, keine Dauerinfusion; Dualblock ab kumulativ 5–10 mg/kg (Abschnitt 4.4).', 'Die BMI-Schwelle 30 hat PDoc festgelegt; die Quelle sagt nur „übergewichtige Patienten“.', 'Deutsche Fachinformationen (Lysthenon 2 %/5 %, Takeda 2019/2023; Succinylcholin Inresa 02/2022) weichen ab: 1,0–1,5 mg/kg i.v. für alle Altersgruppen, bei Kindern zusätzlich i.m. 2–3 mg/kg; fraktionierte oder kontinuierliche Gabe mit Monitoring erlaubt; kein Satz zum Idealgewicht.', 'UK-Präparate weichen ab: Erwachsene 1 mg/kg, Säuglinge 2 mg/kg; Infusion 2,5–4 mg/min, höchstens 500 mg/h bzw. 500 mg gesamt.'] },
+  { id: 'cis', name: 'Cisatracurium', ind: 'Intubation / Erhaltung', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'mg',
+    ref: 'Cisatracurium 2 mg/ml (ehemals Nimbex), Aspen, UK, Revision 04/2022', url: 'https://www.medicines.org.uk/emc/product/1380/smpc/print',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: bei Neugeborenen nicht empfohlen.' }],
+    rules: [R([ad], 'Erwachsene', 'i.v.', [pk('Intubation', 0.15), pk('Erhaltungsdosis', 0.03)]),
+      R([['age', '<=', 12]], 'Kinder 1 Monat bis 12 Jahre', 'i.v. über 5–10 s', [pk('Intubation', 0.15)]),
+      R([['age', '>=', 2], ['age', '<=', 12]], 'Kinder 2–12 Jahre', 'i.v.', [pk('Erhaltungsdosis', 0.02)]),
+      R([['age', '<', 2]], 'Kinder unter 2 Jahren', 'i.v.', [pk('Erhaltung (keine Empfehlung, sehr begrenzte Daten)', 0.03)])],
+    notes: ['Für 13–17 Jahre keine eigene Zeile in der Fachinformation.', 'Ältere, Nieren- und Leberinsuffizienz: keine Dosisänderung.'] },
+  { id: 'cis-inf', name: 'Cisatracurium', ind: 'Dauerinfusion', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'µg', ka: true,
+    ref: 'Cisatracurium 2 mg/ml, Aspen, UK, Revision 04/2022', url: 'https://www.medicines.org.uk/emc/product/1380/smpc/print',
+    limits: [{ if: [['age', '<', 2]], msg: 'Fachinformation: keine Infusionsempfehlung unter 2 Jahren.' }],
+    rules: [R([ad], 'Erwachsene', 'i.v. Infusion', [pk('Initialrate', 3, null, { unit: 'µg/min' }), pk('nach Stabilisierung', 1, 2, { unit: 'µg/min' })]),
+      R([['age', '<=', 12]], 'Kinder 2–12 Jahre', 'i.v. Infusion', [pk('Initialrate', 3, null, { unit: 'µg/min' }), pk('nach Stabilisierung', 1, 2, { unit: 'µg/min' })]),
+      R([ad], 'Erwachsene Intensivstation', 'i.v. Infusion', [pk('Initialrate', 3, null, { unit: 'µg/min' })], 'In Studien 0,5–10,2 µg/kg/min.')],
+    notes: ['Unter Isofluran oder Enfluran bis 40 % Reduktion.', 'Für 13–17 Jahre nennt die Fachinformation keine eigene Zeile.', 'Deutsche Fachinformationen (Nimbex 07/2021, Cisatracurium-hameln 06/2021, Kalceks 03/2025): gleiche Werte.'] },
+  { id: 'atra', name: 'Atracurium', ind: 'Intubation / Erhaltung / Infusion', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Atracurium Besilate 10 mg/ml, Hospira UK, Revision 02/2025', url: 'https://www.medicines.org.uk/emc/product/3785/smpc/print',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: bei Neugeborenen nicht empfohlen.' }],
+    rules: [R([], 'Erwachsene und Kinder ab 1 Monat', 'i.v.', [pk('Initialdosis / Intubation', 0.3, 0.6), pk('Erhaltungsdosis', 0.1, 0.2)], 'Ältere: unteres Ende, langsam.'),
+      R([], 'Erwachsene und Kinder ab 1 Monat', 'i.v. Infusion', [pk('Dauerinfusion OP', 0.3, 0.6, { unit: 'mg/h' })]),
+      R([ad], 'Erwachsene Intensivstation', 'i.v. Infusion', [pk('Dauerinfusion', 11, 13, { unit: 'µg/min' })], 'Im Einzelfall 4,5–29,5 µg/kg/min.')],
+    notes: ['Bei schwerer Herz-Kreislauf-Erkrankung über mindestens 60 s und aufgeteilt geben. Bei Hypothermie (25–26 °C) etwa die halbe Infusionsrate.', 'Deutsche Fachinformationen (Atracurium Hikma 02/2017, hameln 04/2020): gleiche Werte.'] },
+  { id: 'vec', name: 'Vecuronium', ind: 'Intubation / Erhaltung / Infusion', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'µg', ka: true, obese: true,
+    ref: 'Vecuronium bromide 10 mg, Neon Healthcare, UK, Revision 05/2024', url: 'https://www.medicines.org.uk/emc/product/14772/smpc/print',
+    rules: [R([['ageMonths', '>=', 5]], 'ab 5 Monaten (Säuglinge, Kinder, Jugendliche, Erwachsene)', 'i.v.', [pk('Intubation', 80, 100)]),
+      R([ad], 'Erwachsene', 'i.v.', [pk('nach Intubation mit Succinylcholin', 30, 50), pk('Erhaltungsdosis', 20, 30), pk('Dauerinfusion', 0.8, 1.4, { unit: 'µg/min' })]),
+      R([['ageMonths', '>=', 5], ch], 'Kinder ab 5 Monaten', 'i.v.', [pk('Erhaltungsdosis', 20, 30)]),
+      R([['age', '<', 2]], 'Neugeborene und Säuglinge bis 23 Monate', 'i.v.', [pk('Testdosis, dann schrittweise', 10, 20)], 'Neugeborenenchirurgie: höchstens 100 µg/kg.')],
+    notes: ['Kaiserschnitt und Neugeborenenchirurgie: höchstens 100 µg/kg.', 'Vecuronium Inresa (DE, 08/2014): gleiche Dosen. Ob es aktuell vertrieben wird, ist nicht geprüft.', 'Dauerinfusion bei Kindern: keine Empfehlung. Frühgeborene: keine Empfehlung.'] },
+  { id: 'sug', name: 'Sugammadex', ind: 'Antagonisierung Rocuronium / Vecuronium', g: 'Relaxanzien & Antagonisten', src: 'FIDE', unit: 'mg', ka: true,
+    ref: 'Bridion 100 mg/ml, MSD, EU-Zulassung (gilt in Deutschland), EMA-Produktinformation (abgerufen 2025)', url: 'https://www.ema.europa.eu/en/documents/product-information/bridion-epar-product-information_en.pdf',
+    rules: [R([ad], 'Erwachsene inkl. Ältere', 'i.v. Bolus (10 s)', [pk('Routine: Wiederauftreten von T2', 2), pk('Tiefe Blockade: 1–2 PTC', 4), pk('Sofort nach Rocuronium (z. B. 3 min nach 1,2 mg/kg)', 16), pk('Wiederholung bei erneuter Blockade', 4)]),
+      R([ch], 'Kinder von Geburt bis 17 Jahre (nur nach Rocuronium)', 'i.v. Bolus', [pk('Routine: Wiederauftreten von T2', 2), pk('Tiefe Blockade: 1–2 PTC', 4)], 'Sofortige Antagonisierung (16 mg/kg) bei Kindern nicht untersucht.')],
+    notes: ['Gewicht: tatsächliches Körpergewicht, auch bei BMI ≥ 40.', 'Bridion gilt für Kinder ab Geburt. Deutsche Sugammadex-Generika (Hikma 02/2023, Zentiva 02/2025) sind nur für Kinder von 2 bis 17 Jahren zugelassen.', 'Kreatinin-Clearance unter 30 ml/min: nicht empfohlen.'] },
+  { id: 'neo', name: 'Neostigmin', ind: 'Antagonisierung nicht depolarisierender Relaxanzien', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Neostigmine 2,5 mg/ml, hameln pharma ltd, UK, Revision 05/2021', url: 'https://www.medicines.org.uk/emc/product/6268/smpc/print',
+    rules: [R([ad], 'Erwachsene', 'i.v. über 1 min', [fx('Dosis, bei Bedarf wiederholen', 2.5), fx('höchstens pro Dosis', 5)]),
+      R([ch, ['ageMonths', '>=', 1]], 'Kinder 1 Monat bis 17 Jahre', 'i.v. über 1 min', [pk('Dosis', 0.05, null, { max: 2.5 }), pk('ggf. weitere', 0.025)], 'Höchstens 2,5 mg pro Dosis.'),
+      R([['ageMonths', '<', 1]], 'Neugeborene', 'i.v. über 1 min', [pk('Dosis', 0.05), pk('ggf. weitere', 0.025)])],
+    notes: ['Nur bei beginnender Spontanerholung. Immer zusammen mit oder nach Glycopyrronium oder Atropin. Bei Bradykardie den Puls vorher mit Atropin auf etwa 80/min anheben.', 'Neostigmin Panpharma (DE, 05/2021) weicht ab: ab 20 kg 0,5–2 mg, bei Bedarf bis 5 mg; unter 20 kg 50 µg/kg.'] },
+  { id: 'novistig', name: 'Glycopyrronium/Neostigmin', ind: 'Antagonisierung (Novistig 0,5 + 2,5 mg/ml)', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'ml', ka: true,
+    ref: 'Novistig, Sintetica GmbH, Irland (HPRA), Revision 01/2025', url: 'https://assets.hpra.ie/products/Human/36037/Licence_PA22835-003-001_10012025144505.pdf',
+    rules: [R([ad], 'Erwachsene und Ältere', 'i.v. über 10–30 s', [fx('fest', 1, 2), pk('oder gewichtsbezogen', 0.02, null, { max: 2 }), fx('Gesamtdosis höchstens', 2, null, { total: true })]),
+      R([ch], 'Kinder', 'i.v. über 10–30 s', [pk('Dosis', 0.02, null, { max: 2 })], 'Oder auf 10 ml verdünnen: 1 ml pro 5 kg.')],
+    notes: ['Über 2 ml gesamt nicht empfohlen (Gefahr einer depolarisierenden Blockade). Diese Grenze steht im Erwachsenenabsatz; PDoc wendet sie auch bei Kindern an.', 'Novistig DE (01/2025): gleiche Werte.'] },
+  { id: 'glyco', name: 'Glycopyrronium', ind: 'Zu Neostigmin / Prämedikation', g: 'Relaxanzien & Antagonisten', src: 'FIEU', unit: 'µg', ka: true,
+    ref: 'Glycopyrronium Bromide 200 µg/ml, Mercury (ADVANZ), UK, Revision 10/2023', url: 'https://www.medicines.org.uk/emc/medicine/25574/spc',
+    rules: [R([ad], 'Erwachsene', 'i.v. mit Neostigmin', [pk('Dosis', 10, 15)], 'Oder 200 µg pro 1 mg Neostigmin.'),
+      R([ch], 'Kinder', 'i.v. mit Neostigmin 50 µg/kg', [pk('Dosis', 10)]),
+      R([ad], 'Erwachsene', 'i.v. Prämedikation', [pk('Dosis', 4, 5, { max: 400 })], 'Oder 200–400 µg fest.'),
+      R([ch], 'Kinder', 'i.v. Prämedikation', [pk('Dosis', 4, 8, { max: 200 })])] },
+  { id: 'atr-anae', name: 'Atropin', ind: 'Prämedikation / mit Neostigmin / Bradykardie', g: 'Relaxanzien & Antagonisten', src: 'FIAT', unit: 'mg', ka: true,
+    ref: 'Atropin Accord 0,1 mg/ml Fertigspritze, Accord Healthcare, Österreich, Stand 07/2024', url: 'https://medikamente.basg.gv.at/documents/140371__DOTC_FACH_INFO.pdf',
+    rules: [R([ad], 'Erwachsene', 'i.v. (i.m. 30–60 min vorher)', [fx('Prämedikation', 0.3, 0.6), fx('mit Neostigmin', 0.6, 1.2), fx('Bradykardie, alle 2–5 min', 0.5), fx('Gesamtdosis höchstens', 3, null, { total: true })]),
+      R([ch], 'Kinder und Jugendliche', 'i.v. (i.m. möglich)', [pk('Prämedikation', 0.01, 0.02, { max: 0.6 }), pk('mit Neostigmin', 0.02, null, { max: 0.6 }), pk('Bradykardie / AV-Block', 0.02, null, { max: 0.6 }), fx('Gesamtdosis höchstens', 0.6, null, { total: true })])],
+    notes: ['Österreichische Fassung, kein deutsches Präparat. Atropinsulfat B. Braun (deutsche Fachinformation 05/2015) weicht ab und nennt keine Indikation „mit Neostigmin“: Erwachsene 0,01 mg/kg; Kinder i.v. 0,01 mg/kg bzw. i.m. 0,02 mg/kg, höchstens 0,5 mg.', 'Diese Fertigspritze ist für Neugeborene unter 3 kg nicht dosierbar.'] },
+
+  /* ─── Opioide (Anästhesie) ─── */
+  { id: 'fen-narkose', name: 'Fentanyl', ind: 'Narkose / Infusion / Intensiv', g: 'Opioide (Anästhesie)', src: 'FIDE', unit: 'µg',
+    ref: 'Fentanyl-hameln 50 µg/ml, hameln pharma, DE/AT gemeinsamer Text, Stand 03/2024', url: 'https://medikamente.basg.gv.at/documents/1-22909__DOTC_FACH_INFO.pdf',
+    rules: [R([['age', '>=', 12]], 'Erwachsene und Jugendliche, Spontanatmung', 'i.v.', [fx('Initial', 50, 200), fx('Supplementär', 50)], 'Außerhalb der Anästhesie höchstens 200 µg.'),
+      R([['age', '>=', 12]], 'Erwachsene und Jugendliche, assistierte Beatmung', 'i.v.', [fx('Initial', 300, 3500), pk('Initial höchstens', 50, null, { scalar: 'LBW_OB', total: true }), fx('Supplementär', 100, 200)]),
+      R([['age', '>=', 12]], 'Erwachsene, beatmet', 'i.v. Infusion', [pk('Loading über 10 min', 1, null, { unit: 'µg/min', scalar: 'LBW_OB' }), pk('Erhaltung ca.', 0.1, null, { unit: 'µg/min', scalar: 'LBW_OB' })], 'Herzchirurgie bis 3 µg/kg/min. Infusion ca. 40 min vor OP-Ende beenden.'),
+      R([['age', '>=', 12]], 'Erwachsene, spontan atmend', 'i.v. Infusion', [pk('Laufrate', 0.05, 0.08, { unit: 'µg/min', scalar: 'LBW_OB' })]),
+      R([ad], 'Erwachsene, beatmet (Intensiv)', 'i.v.', [fx('Schmerztherapie initial', 50, 100), fx('fortlaufend', 25, 125, { unit: 'µg/h' })]),
+      R([['age', '>=', 2], ['age', '<', 12]], 'Kinder 2–11 Jahre', 'i.v.', [pk('Initial', 1, 3), pk('Supplementär', 1, 1.25)]),
+      R([['age', '<', 2]], 'unter 2 Jahren', 'i.v.', [], 'Keine Dosisangabe in der Fachinformation.')],
+    notes: ['Übergewichtige nach fettfreier Körpermasse dosieren – PDoc nutzt dafür ab BMI 30 das magere KG.', 'Über 65 Jahre Initialdosis reduzieren (ohne Zahl). Langsam über 1–2 min.', 'Andere Präparate weichen ab: Fentanyl-Piramal (AT 02/2023) nennt zusätzlich Hochdosis 20–50 µg/kg und als Anästhetikum 50–100 µg/kg (bis 150 µg/kg). Fentanyl Kalceks (DE 03/2025): Einleitung 200–600 µg, Erhaltung 50–200 µg, Kinder 2–11 Jahre 1,25–2,5 µg/kg.'] },
+  { id: 'sufe', name: 'Sufentanil', ind: 'Narkose i.v.', g: 'Opioide (Anästhesie)', src: 'FIDE', unit: 'µg', ka: true,
+    ref: 'Sufentanil-hameln 5 und 50 µg/ml, hameln pharma, DE/AT gemeinsamer Text, Stand 09/2026', url: 'https://medikamente.basg.gv.at/documents/1-24353__DOTC_FACH_INFO.pdf',
+    rules: [R([ad], 'Erwachsene', 'i.v. über 2–10 min', [pk('Analgetische Komponente, initial', 0.5, 2), fx('Erhaltung', 10, 50), pk('Als Anästhetikum, initial', 7, 20), fx('Als Anästhetikum, Erhaltung', 25, 50)]),
+      R([ch, ['ageMonths', '>=', 2]], 'Kinder über 1 Monat', 'i.v. über ≥ 30 s', [pk('Einleitung', 0.2, 0.5), pk('große Eingriffe bis', 1, null, { total: true })]),
+      R([ch, ['ageMonths', '>=', 2]], 'Kinder über 1 Monat, beatmet', 'i.v.', [pk('Erhaltung, initial', 0.3, 2), pk('Wiederholungsbolus', 0.1, 1), pk('kumulativ höchstens (Herz-OP)', 5, null, { total: true })]),
+      R([['ageMonths', '<', 2]], 'Neugeborene (bis 1 Monat)', 'i.v.', [], 'Keine verlässliche Dosisempfehlung.')],
+    notes: ['Ältere und Geschwächte brauchen meist weniger. Bei Übergewicht vorsichtig titrieren.', 'Sufenta (AT 04/2026) gibt Dosen nach Eingriffsart: lange Großeingriffe 8–30 µg/kg, komplizierte größere Eingriffe 2–8 µg/kg, unkomplizierte 1–2 µg/kg.', '„Kinder über 1 Monat“: PDoc rechnet ab 2 vollendeten Monaten.'] },
+  { id: 'sufe-icu', name: 'Sufentanil', ind: 'Analgosedierung Intensiv (Sufenta AT)', g: 'Intensiv', src: 'FIAT', unit: 'µg', ka: true,
+    ref: 'Sufenta 50 µg/ml, Piramal Critical Care, Österreich, Stand 04/2026', url: 'https://medikamente.basg.gv.at/documents/1-18247__DOTC_FACH_INFO.pdf',
+    rules: [R([['age', '>=', 12]], 'Erwachsene und Jugendliche 12–18 Jahre', 'i.v. Dauerinfusion', [pk('Initial', 0.7, 1, { unit: 'µg/h' }), pk('mittlere Dosis', 0.4, null, { unit: 'µg/h' }), pk('Weaning', 0.25, 0.35, { unit: 'µg/h' })], 'Zusatzbolus bei schmerzhaften Maßnahmen ca. 0,5 ml (50 µg/ml).'),
+      R([['age', '<', 12]], 'Kinder unter 12 Jahren', 'i.v.', [], 'Keine Intensivdosis für Kinder angegeben.')],
+    notes: ['Achtung: Abschnitt 4.1 dieses Textes nennt keine Intensiv-Indikation; ob es eine deutsche Zulassung dafür gibt, ist nicht geprüft.'] },
+  { id: 'sufe-epi', name: 'Sufentanil', ind: 'Epidural (Zusatz zu Bupivacain)', g: 'Opioide (Anästhesie)', src: 'FIDE', unit: 'µg', ka: true,
+    ref: 'Sufentanil-hameln 5 und 50 µg/ml, hameln pharma, DE/AT, Stand 09/2026', url: 'https://medikamente.basg.gv.at/documents/1-24353__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [['age', '<', 1]], msg: 'Fachinformation: epidural nicht unter 1 Jahr.' }],
+    rules: [R([ad], 'Erwachsene, Wehen/vaginale Entbindung', 'epidural', [fx('Zusatz zu 10 ml Bupivacain 0,125–0,25 %', 10), fx('Gesamtdosis höchstens', 30, null, { total: true })], 'Bis zu 2 weitere Injektionen.'),
+      R([ad], 'Erwachsene, postoperativ', 'epidural', [], 'Aufsättigung 10–15 ml Bupivacain 0,25 % + 1 µg Sufentanil/ml; Basis Bupivacain 0,175 % + 1 µg/ml, anfangs 5 ml/h, dann 4–14 ml/h.'),
+      R([ch], 'Kinder über 1 Jahr', 'epidural', [pk('Einzelner intraoperativer Bolus', 0.25, 0.75)], 'Mindestens 2 h auf Atemdepression überwachen.')],
+    notes: ['Nur Sufentanil-hameln 5/50 µg/ml ist epidural zugelassen, nicht das 10-µg/ml-Präparat und nicht Sufenta.'] },
+  { id: 'remi', name: 'Remifentanil', ind: 'Allgemeinanästhesie Erwachsene', g: 'Opioide (Anästhesie)', src: 'FIAT', unit: 'µg',
+    ref: 'Ultiva, Aspen Pharma, Österreich, Stand 06/2024 bzw. 11/2023 (deutsche Fassung nicht gelesen)', url: 'https://medikamente.basg.gv.at/documents/1-21678__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [ch], msg: 'Ultiva definiert nur Erwachsene und Kinder 1–12 Jahre (eigener Eintrag); für 13–17 Jahre keine eigene Angabe, unter 1 Jahr nicht empfohlen.' }],
+    rules: [R([], 'Erwachsene', 'Einleitung', [pk('Bolus über ≥ 30 s (optional)', 1, null, { scalar: 'IBW_OB' }), pk('Infusion', 0.5, 1, { unit: 'µg/min', scalar: 'IBW_OB' })]),
+      R([], 'Erwachsene, beatmet, mit N₂O 66 %', 'Erhaltung', [pk('Bolus', 0.5, 1, { scalar: 'IBW_OB' }), pk('Anfangsrate', 0.4, null, { unit: 'µg/min', scalar: 'IBW_OB' }), pk('Bereich', 0.1, 2, { unit: 'µg/min', scalar: 'IBW_OB' })]),
+      R([], 'Erwachsene, beatmet, mit Isofluran oder Propofol', 'Erhaltung', [pk('Bolus', 0.5, 1, { scalar: 'IBW_OB' }), pk('Anfangsrate', 0.25, null, { unit: 'µg/min', scalar: 'IBW_OB' }), pk('Bereich', 0.05, 2, { unit: 'µg/min', scalar: 'IBW_OB' })]),
+      R([], 'Erwachsene, spontan atmend mit gesichertem Atemweg', 'Infusion', [pk('Start (kein Bolus)', 0.04, null, { unit: 'µg/min', scalar: 'IBW_OB' })], 'Beobachteter Bereich 0,025–0,1 µg/kg/min.'),
+      R([['age', '>=', 65]], 'über 65 Jahre', 'alle Phasen', [], 'Anfangsdosis auf 50 % der Erwachsenendosis halbieren (nicht in der Herzchirurgie). ASA III/IV ebenfalls reduzieren.')],
+    notes: ['Bei Adipositas und manueller Infusion auf das ideale Körpergewicht beziehen – PDoc nutzt ab BMI 30 das ideale KG.', 'Herzchirurgie (Erwachsene): Intubation 1 µg/kg/min ohne Bolus; Erhaltung Anfangsrate 1 µg/kg/min, Bereich bis 4 bzw. 4,3 µg/kg/min; Hochrisiko-Bolus höchstens 0,5 µg/kg.', 'TCI (Minto): Zielkonzentration 3–8 ng/ml, höchstens 15 ng/ml.', 'Keine Anpassung bei Leber- oder Niereninsuffizienz.'] },
+  { id: 'remi-kind', name: 'Remifentanil', ind: 'Anästhesie Kinder 1–12 Jahre', g: 'Opioide (Anästhesie)', src: 'FIAT', unit: 'µg',
+    ref: 'Ultiva, Aspen Pharma, Österreich, Stand 06/2024 bzw. 11/2023', url: 'https://medikamente.basg.gv.at/documents/1-21678__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [['age', '<', 1]], msg: 'Fachinformation: unter 1 Jahr nicht empfohlen.' }, { if: [['age', '>', 12]], msg: 'Gilt nur für 1–12 Jahre.' }],
+    rules: [R([], 'Kinder 1–12 Jahre', 'i.v.', [pk('Bolus über ≥ 30 s', 1), pk('Anfangsrate', 0.25, null, { unit: 'µg/min' })]),
+      R([], 'mit Halothan 0,3 MAC', 'Infusion', [pk('Erhaltung', 0.05, 1.3, { unit: 'µg/min' })]),
+      R([], 'mit Sevofluran 0,3 MAC', 'Infusion', [pk('Erhaltung', 0.05, 0.9, { unit: 'µg/min' })]),
+      R([], 'mit Isofluran 0,5 MAC', 'Infusion', [pk('Erhaltung', 0.06, 0.9, { unit: 'µg/min' })]),
+      R([], 'nur mit N₂O 70 %', 'Infusion', [pk('Erhaltung', 0.4, 3, { unit: 'µg/min' })])],
+    notes: ['Alle Werte mit N₂O/O₂ 2:1. Einleitung zusammen mit i.v.-Anästhetikum und TCI nicht empfohlen.', 'Empfohlene Verdünnung für Kinder 20–25 µg/ml.'] },
+  { id: 'remi-icu', name: 'Remifentanil', ind: 'Analgesie beatmeter Intensivpatienten', g: 'Intensiv', src: 'FIAT', unit: 'µg',
+    ref: 'Ultiva, Aspen Pharma, Österreich (Tabelle 4); abgeglichen mit Remifentanil Kabi, AT, 04/2022', url: 'https://medikamente.basg.gv.at/documents/1-21678__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [ch], msg: 'Fachinformation: Intensiv-Anwendung erst ab 18 Jahren.' }],
+    rules: [R([], 'Erwachsene, beatmet', 'i.v. Dauerinfusion', [pk('Anfangsrate', 0.1, 0.15, { unit: 'µg/min' }), pk('Bereich', 0.006, 0.74, { unit: 'µg/min' }), pk('ab hier zusätzliches Sedativum', 0.2, null, { unit: 'µg/min' })], 'Titration in Schritten von 0,025 µg/kg/min, mindestens 5 min Abstand. Kein Bolus.')],
+    notes: ['Über 3 Tage nicht empfohlen. Keine Reduktion über 65 Jahre, keine Anpassung bei Niereninsuffizienz.'] },
+  { id: 'alfe', name: 'Alfentanil', ind: 'Analgetische Ergänzung der Anästhesie', g: 'Opioide (Anästhesie)', src: 'FIAT', unit: 'µg', ka: true,
+    ref: 'Alfentanil-hameln 0,5 mg/ml, hameln pharma, Österreich, Stand 11/2022', url: 'https://medikamente.basg.gv.at/documents/137031__DOTC_FACH_INFO.pdf',
+    rules: [R([ad], 'Erwachsene', 'i.v. Bolus', [pk('Eingriff unter 10 min', 7, 15), pk('Eingriff 10–30 min', 20, 40), pk('Eingriff 30–60 min', 40, 80), pk('Eingriff über 60 min', 80, 150), pk('als Induktionsmittel', 120)]),
+      R([ad], 'Erwachsene', 'Erhaltung', [pk('Repetition (nicht in den letzten 10 min)', 15), pk('Infusion bis 5–10 min vor OP-Ende', 1, null, { unit: 'µg/min' })]),
+      R([ad], 'Erwachsene, Spontanatmung', 'i.v. langsam', [pk('Initial höchstens', 7), pk('Repetition', 3.5)]),
+      R([ch], '„Ältere Kinder“ (Alter nicht definiert)', 'i.v.', [pk('Einleitung/Analgetikum', 10, 20), pk('Zusatzinjektion', 5, 10)]),
+      R([ch], 'Kinder', 'i.v. Infusion', [pk('Aufrechterhaltung', 0.5, 2, { unit: 'µg/min' })], 'Mit i.v.-Anästhetikum ca. 1 µg/kg/min.')],
+    notes: ['Über 65 Jahre und Geschwächte: Initialdosis reduzieren. Jugendliche wie Erwachsene.'] },
+
+  /* ─── Intensiv & Kreislauf (Fachinformation) ─── */
+  { id: 'dex-icu', name: 'Dexmedetomidin', ind: 'Sedierung Intensiv (RASS 0 bis −3)', g: 'Intensiv', src: 'FIDE', unit: 'µg',
+    ref: 'Dexdor 100 µg/ml, Orion, EU-Zulassung, Produktinformation 12/2025', url: 'https://www.ema.europa.eu/de/documents/product-information/dexdor-epar-product-information_de.pdf',
+    limits: [{ if: [ch], msg: 'Fachinformation: keine Dosisempfehlung unter 18 Jahren.' }],
+    rules: [R([], 'Erwachsene', 'i.v. Infusion', [pk('Startrate', 0.7, null, { unit: 'µg/h' }), pk('Titrationsbereich', 0.2, 1.4, { unit: 'µg/h' })], 'Keine Aufsättigungsdosis. Gebrechliche: niedrigere Startrate.')],
+    notes: ['Höchstens 1,4 µg/kg/h. Keine Erfahrung über 14 Tage. Leberinsuffizienz: Erhaltungsdosis reduzieren erwägen.'] },
+  { id: 'dex-proz', name: 'Dexmedetomidin', ind: 'Prozedurale Sedierung / Wachsedierung', g: 'Intensiv', src: 'FIDE', unit: 'µg',
+    ref: 'Dexdor 100 µg/ml, Orion, EU-Zulassung, Produktinformation 12/2025', url: 'https://www.ema.europa.eu/de/documents/product-information/dexdor-epar-product-information_de.pdf',
+    limits: [{ if: [ch], msg: 'Fachinformation: keine Dosisempfehlung unter 18 Jahren.' }],
+    rules: [R([], 'Erwachsene, nicht intubiert', 'i.v. Infusion über 10 min', [pk('Aufsättigung', 1.0), pk('Aufsättigung bei wenig invasiven Eingriffen', 0.5)]),
+      R([], 'Erwachsene, nicht intubiert', 'i.v. Infusion', [pk('Erhaltung, Start', 0.6, 0.7, { unit: 'µg/h' }), pk('Titrationsbereich', 0.2, 1.0, { unit: 'µg/h' })])],
+    notes: ['Überwachung durch eine nicht am Eingriff beteiligte Person. Ältere: erhöhtes Hypotonierisiko.'] },
+  { id: 'clon-icu', name: 'Clonidin', ind: 'Akutes Alkoholentzugssyndrom (Intensiv)', g: 'Intensiv', src: 'FIDE', unit: 'mg',
+    ref: 'Paracefan i.v., Hikma, Deutschland, Stand 03/2019', url: 'https://www.hikma.com/media/jpjlvsmr/spcde-paracefan-180629.pdf',
+    limits: [{ if: [ch], msg: 'Fachinformation: unter 18 Jahren nicht empfohlen.' }],
+    rules: [R([], 'Erwachsene', 'i.v. über 10–15 min (liegend)', [fx('Initiale Injektion', 0.15, 0.6)], 'In Einzelfällen bis 0,9 mg.'),
+      R([], 'Erwachsene', 'Perfusor', [fx('Weiterbehandlung', 0.03, 0.12, { unit: 'mg/h' })], 'Im Mittel 1,8 mg/Tag. Über 3 Tage ausschleichen.')],
+    notes: ['Dosisangaben in mg Clonidinhydrochlorid.', 'Keine Zulassung für Sedierung oder Anästhesie. Nicht gewichtsbezogen. EKG-Monitoring.'] },
+  { id: 'nor', name: 'Noradrenalin', ind: 'Hypotonie / Kreislaufunterstützung', g: 'Intensiv', src: 'FIEU', unit: 'µg',
+    ref: 'Noradrenaline 1 mg/ml, Hospira UK, Stand 05/2024', url: 'https://www.medicines.org.uk/emc/product/4115/smpc/print',
+    limits: [{ if: [ch], msg: 'Fachinformation: für Kinder nicht empfohlen.' }],
+    rules: [R([], 'Erwachsene', 'i.v. Dauerinfusion', [pk('Titrationsschritt', 0.05, 0.1, { unit: 'µg/min' })], 'Initial 10–20 ml/h (ggf. 5 ml/h) einer Lösung mit 40 mg/l Base für 70 kg.')],
+    notes: ['Dosis als Base; Tartrat entspricht dem doppelten Zahlenwert. Keine Höchstdosis angegeben (Tabelle bis 1 µg/kg/min).', 'Arterenol (DE, 01/2021): 1–20 µg/min (etwa 0,014–0,28 µg/kg/min), höhere Dosen möglich.', 'Für ml/h den Perfusor-Rechner nutzen (DIVI-Standardkonzentrationen).'] },
+  { id: 'adr-inf', name: 'Adrenalin', ind: 'Anaphylaxie / Schock / Infusion', g: 'Intensiv', src: 'FIEU', unit: 'µg', ka: true,
+    ref: 'Adrenaline Sterop 1 mg/ml, Laboratoires Sterop, Belgien, Stand 06/2026', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc4bbe1e5c015ab3a93de5',
+    rules: [R([ad], 'Erwachsene', 'i.m.', [pk('Anaphylaxie', 10, null, { max: 500, maxNote: 'Obergrenze aus Suprarenin DE 06/2021 (0,3–0,5 mg), nicht aus der belgischen Quelle' })], 'Wiederholung nach 5–10 min.'),
+      R([ad], 'Erwachsene', 'i.v. (verdünnt 1:10.000)', [pk('schwere Anaphylaxie/Schock, bis', 5)], 'Erste Hälfte so langsam wie möglich (z. B. über 5–10 min), den Rest in kleinen Portionen.'),
+      R([ad], 'Erwachsene', 'i.v. Dauerinfusion', [fx('Anaphylaxie, alternativ', 1, 4, { unit: 'µg/min' })]),
+      R([ch], 'Kinder', 'i.m. (Anaphylaxie)', [pk('Initialdosis', 10, null, { max: 300, maxNote: 'Obergrenze pro Injektion aus Suprarenin DE 06/2021, nicht aus der belgischen Quelle' })]),
+      R([ch], 'Kinder', 'i.v. (Herzstillstand)', [pk('Initialdosis', 10)]),
+      R([ch], 'Kinder', 'i.v. Dauerinfusion', [pk('Laufrate', 0.1, 1, { unit: 'µg/min' })])],
+    notes: ['Deutsche Fachinformation Suprarenin (06/2021): Kinder i.m. höchstens 0,3 mg pro Injektion, Erwachsene 0,3–0,5 mg; i.v. bei Anaphylaxie 10 µg/kg nur über 1–2 min; Anaphylaxie-Infusion 0,05–0,5 µg/kg/min. Der Bereich 0,1–1 µg/kg/min gilt dort nach Wiederherstellung des Kreislaufs bei Reanimation.', 'Infusion beim septischen Schock bei Erwachsenen steht in keiner der gelesenen Fachinformationen.'] },
+  { id: 'dobu', name: 'Dobutamin', ind: 'Inotrope Unterstützung', g: 'Intensiv', src: 'FIEU', unit: 'µg', ka: true,
+    ref: 'Dobutamine 12,5 mg/ml, hameln pharma ltd, UK, Stand 08/2024; bestätigt durch Baxter, Irland, 04/2021', url: 'https://www.medicines.org.uk/emc/product/100017/smpc/print',
+    rules: [R([ad], 'Erwachsene', 'i.v. Dauerinfusion', [pk('übliche Dosis (Start 2,5)', 2.5, 10, { unit: 'µg/min' })], 'In Einzelfällen bis 40 µg/kg/min.'),
+      R([ch], 'Kinder (Neugeborene bis 18 Jahre)', 'i.v. Dauerinfusion', [pk('Start', 5, null, { unit: 'µg/min' }), pk('Bereich', 2, 20, { unit: 'µg/min' })], 'Tachykardie vor allem ab 7,5 µg/kg/min.')] },
+  { id: 'vaso', name: 'Argipressin (Vasopressin)', ind: 'Katecholaminrefraktäre Hypotonie bei septischem Schock', g: 'Intensiv', src: 'FIEU', unit: 'I.E.',
+    ref: 'Empressin 40 I.E./2 ml, Orpha-Devel, Schweden, Stand 12/2023', url: 'https://fass.se/health/product/20160915000053/smpc',
+    limits: [{ if: [ch], msg: 'Fachinformation: nur über 18 Jahre.' }],
+    rules: [R([], 'Erwachsene', 'i.v. Dauerinfusion', [fx('Start', 0.01, null, { unit: 'I.E./min' }), fx('Titration alle 15–20 min bis', 0.03, null, { unit: 'I.E./min' })], 'Kein Bolus. Nicht gewichtsbezogen. Darüber nur als Notfalltherapie.')],
+    notes: ['Deutsche Zulassung nicht aus deutscher Quelle belegt.'] },
+  { id: 'ura', name: 'Urapidil', ind: 'Hypertensiver Notfall / perioperativ (Fachinformation)', g: 'Intensiv', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Eupressyl 50 mg, Cheplapharm, Frankreich, Stand 04/2025', url: 'http://base-donnees-publique.medicaments.gouv.fr/medicament/60897031/extrait',
+    limits: [{ if: [['age', '<', 5]], msg: 'Nicht unter 5 Jahren (Propylenglykol) – Ebrantil DE 07/2022; Eupressyl Abschnitt 4.4.' }],
+    adultMax: { v: 120, u: 'mg/h', t: 'Ergebnis liegt über der Erwachsenen-Initialrate von 120 mg/h.' },
+    rules: [R([ad], 'Erwachsene', 'i.v. Bolus über 20 s', [fx('Bolus', 25)], 'Wiederholung 25 mg nach 5 min, dann 50 mg.'),
+      R([ad], 'Erwachsene', 'Spritzenpumpe', [fx('Initialrate', 120, null, { unit: 'mg/h' }), fx('Erhaltung', 9, 60, { unit: 'mg/h' })], 'Höchstens 7 Tage.'),
+      R([ch], 'Kinder 5–17 Jahre (nur französische Fachinformation)', 'i.v. Dauerinfusion', [pk('Initial', 2, null, { unit: 'mg/h' }), pk('Erhaltung', 0.8, null, { unit: 'mg/h' })], 'Die deutsche Ebrantil-Fachinformation nennt keine Kinderdosis.')],
+    notes: ['Deutsche Fachinformation Ebrantil i.v. 25 mg (Cheplapharm, 07/2022) weicht ab: Wiederholung nach 2 min (nicht 5), Erhaltung im Mittel 9 mg/h, keine Kinderdosis.', 'Blutdruck in der 1. Stunde um höchstens 25 % senken.'] },
+  { id: 'hep', name: 'Heparin (unfraktioniert)', ind: 'Thromboembolie / NSTEMI / STEMI', g: 'Intensiv', src: 'FIDE', unit: 'I.E.', ka: true,
+    ref: 'Heparine Natrium B. Braun, Belgien, Stand 11/2024; inhaltlich bestätigt durch Heparin-Natrium Braun, Deutschland, 08/2025', url: 'https://app.fagg-afmps.be/pharma-status/api/files/62bc7fda1e5c015ab309b891',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: bei Neugeborenen kontraindiziert (Benzylalkohol).' }],
+    rules: [R([ad], 'Erwachsene, venöse/arterielle Thromboembolie', 'i.v.', [pk('Bolus', 80), pk('Erhaltung (aPTT-gesteuert)', 18, null, { unit: 'I.E./h' })], 'Alternative ohne Gewicht: 5.000 I.E. Bolus, dann mind. 30.000 I.E./Tag.'),
+      R([ad], 'Erwachsene, instabile Angina / NSTEMI', 'i.v.', [pk('Bolus', 60, 70, { max: 5000 }), pk('Erhaltung', 12, 15, { unit: 'I.E./h', max: 1000 })]),
+      R([ad], 'Erwachsene, STEMI mit Fibrinolyse', 'i.v.', [pk('Bolus', 60, null, { max: 4000 }), pk('Erhaltung', 12, null, { unit: 'I.E./h', max: 1000 })]),
+      R([['ageMonths', '>=', 1], ['age', '<', 1]], 'Säuglinge 1 Monat bis 1 Jahr', 'i.v.', [pk('Bolus', 75), pk('Erhaltung', 25, null, { unit: 'I.E./h' })]),
+      R([['age', '>=', 1], ch], 'Kinder 1–17 Jahre', 'i.v.', [pk('Bolus', 75), pk('Erhaltung', 20, null, { unit: 'I.E./h' })])],
+    notes: ['Heparin-ratiopharm (DE, 12/2020) dosiert anders: 5.000 I.E. Bolus plus 1.000 I.E./h; Kinder 50 I.E./kg plus 20 I.E./kg/h.'] },
+
+  /* ─── Schmerz & Übelkeit (Fachinformation) ─── */
+  { id: 'ond', name: 'Ondansetron', ind: 'PONV (Prophylaxe/Therapie)', g: 'Schmerz & Übelkeit', src: 'FIEU', unit: 'mg', ka: true,
+    ref: 'Zofran 4 mg/2 ml, Rowex, Irland, Stand 02/2023', url: 'https://assets.hpra.ie/products/Human/13163/Licence_PA0711-327-001_23022023132223.pdf',
+    limits: [{ if: [['ageMonths', '<', 1]], msg: 'Fachinformation: nicht unter 1 Monat.' }],
+    rules: [R([ad], 'Erwachsene', 'i.m. oder langsam i.v.', [fx('Dosis', 4)]),
+      R([ch], '1 Monat bis 17 Jahre', 'langsam i.v. (≥ 30 s)', [pk('Dosis', 0.1, null, { max: 4 })], 'Therapie manifester PONV: keine Daten unter 2 Jahren.')],
+    notes: ['Bei Leberfunktionsstörung höchstens 8 mg/Tag.'] },
+  { id: 'metam', name: 'Metamizol', ind: 'Schmerz / Fieber (500 mg/ml)', g: 'Schmerz & Übelkeit', src: 'FIDE', unit: 'mg',
+    ref: 'EMA-Referral Metamizol (Art. 31), harmonisierter deutscher Wortlaut Abschnitt 4.2, Datum im Dokument nicht angegeben', url: 'https://www.ema.europa.eu/de/documents/referral/metamizole-article-31-referral-annex-iii_de.pdf',
+    limits: [{ if: [['ageMonths', '<', 3]], msg: 'Fachinformation: unter 3 Monaten kontraindiziert.' }, { if: [['kg', '<', 5]], msg: 'Fachinformation: unter 5 kg kontraindiziert.' }],
+    rules: [R([['age', '<=', 14]], 'bis 14 Jahre', 'i.v. sehr langsam / i.m.', [pk('Einzeldosis', 8, 16, { max: 1000, maxNote: 'Erwachsenen-Einzeldosis; Gewichtstabelle beachten' }), pk('bei Fieber', 10, null, { max: 1000 })], 'Bis 4× täglich, Abstand 6–8 h.'),
+      R([['age', '>=', 15], ['kg', '<=', 53]], 'ab 15 Jahren, aber höchstens 53 kg', 'i.v. / i.m.', [], 'Die Fachinformation ordnet über 53 kg der Erwachsenendosis zu – darunter die Gewichtstabelle (Notiz) verwenden.'),
+      R([['age', '<', 1]], 'unter 1 Jahr', 'i.m.', [], 'Unter 1 Jahr nur i.m., i.v. kontraindiziert.'),
+      R([['age', '>=', 15], ['kg', '>', 53]], 'ab 15 Jahren und über 53 kg', 'i.v. / i.m.', [fx('Einzeldosis', 500, 1000), fx('Tageshöchstdosis', 4000, null, { total: true })], 'Bei Bedarf Einzeldosis bis 2.500 mg, Tagesdosis bis 5.000 mg.')],
+    notes: ['Gewichtstabelle der Fachinformation (500 mg/ml, Einzeldosis): 5–8 kg 50–100 mg (nur i.m.); 9–15 kg 100–250 mg; 16–23 kg 150–400 mg; 24–30 kg 200–500 mg; 31–45 kg 250–700 mg; 46–53 kg 400–900 mg.', 'Für 400 mg/ml gelten etwas andere Spannen.', 'i.v. höchstens 1 ml/min (Novalgin DE 11/2024). Novalgin DE nennt unter 3 Monaten „nicht empfohlen“.'] },
+  { id: 'para-fi', name: 'Paracetamol', ind: 'i.v. Kurzinfusion (Fachinformation)', g: 'Schmerz & Übelkeit', src: 'FIEU', unit: 'mg',
+    ref: 'Paracetamol B. Braun 10 mg/ml, B. Braun, Schweden, Stand 05/2025', url: 'https://docetp.mpa.se/LMF/Paracetamol%20B.%20Braun%20solution%20for%20infusion%20SmPC_09001bee807a5d00.pdf',
+    rules: [R([['kg', '<=', 10]], 'bis 10 kg (reife Neugeborene, Säuglinge, Kleinkinder)', 'i.v. über 15 min', [pk('Einzeldosis', 7.5), pk('Tageshöchstdosis', 30, null, { total: true })]),
+      R([['kg', '>', 10], ['kg', '<=', 33]], 'über 10–33 kg', 'i.v. über 15 min', [pk('Einzeldosis', 15), pk('Tageshöchstdosis', 60, null, { total: true, max: 2000 })]),
+      R([['kg', '>', 33], ['kg', '<=', 50]], 'über 33–50 kg', 'i.v. über 15 min', [pk('Einzeldosis', 15), pk('Tageshöchstdosis', 60, null, { total: true, max: 3000 })]),
+      R([['kg', '>', 50]], 'über 50 kg', 'i.v. über 15 min', [fx('Einzeldosis', 1000), fx('Tageshöchstdosis mit Risikofaktoren für Leberschäden', 3000, null, { total: true }), fx('Tageshöchstdosis ohne Risikofaktoren', 4000, null, { total: true })])],
+    notes: ['Mindestabstand 4 h (Kreatinin-Clearance ≤ 30 ml/min: 6 h), höchstens 4 Dosen in 24 h.', 'Frühgeborene: keine Daten. Verwechslung mg/ml beachten.'] },
+  { id: 'ibu-fi', name: 'Ibuprofen', ind: 'i.v. (Fachinformation)', g: 'Schmerz & Übelkeit', src: 'FIEU', unit: 'mg', routeGaps: true,
+    ref: 'Ibuprofen B. Braun 200 mg und 600 mg Infusionslösung, B. Braun, Schweden, Stand 02/2025', url: 'https://docetp.mpa.se/LMF/Ibuprofen%20B.%20Braun%20600%20mg%20solution%20for%20infusion%20SmPC_09001bee807a3e23.pdf',
+    limits: [{ if: [['kg', '<', 20]], msg: 'Fachinformation: unter 20 kg nicht.' }, { if: [['age', '<', 6]], msg: 'Fachinformation: unter 6 Jahren nicht.' }],
+    rules: [R([ad], 'Erwachsene (600-mg-Präparat)', 'i.v. über 30 min', [fx('Einzeldosis', 600), fx('Tageshöchstdosis', 1200, null, { total: true })], '2. Dosis nach 6–8 h, höchstens 3 Tage.'),
+      R([ch, ['kg', '>=', 20], ['kg', '<=', 29]], '20–29 kg (6–9 Jahre, 200-mg-Präparat)', 'i.v. über 30 min', [fx('Einzeldosis, bis 3× täglich', 200), fx('Tageshöchstdosis', 600, null, { total: true })]),
+      R([ch, ['kg', '>=', 30], ['kg', '<=', 39]], '30–39 kg (10–11 Jahre, 200-mg-Präparat)', 'i.v. über 30 min', [fx('Einzeldosis, bis 4× täglich', 200), fx('Tageshöchstdosis', 800, null, { total: true })]),
+      R([ch, ['kg', '>=', 40]], 'ab 40 kg (12–17 Jahre, 200-mg-Präparat)', 'i.v. über 30 min', [fx('Einzeldosis, bis 3× täglich', 200, 400), fx('Tageshöchstdosis', 1200, null, { total: true })])],
+    notes: ['Kinder: Abstand ≥ 6 h, höchstens 3 Tage. Allgemein 5–10 mg/kg pro Gabe, höchstens 30 mg/kg/Tag – die festen Gewichtsbänder haben Vorrang.', 'Zwischen den Bändern (29–30, 39–40 kg) nennt die Quelle keine Dosis.'] },
+  { id: 'pirit', name: 'Piritramid', ind: 'Starke Schmerzen', g: 'Schmerz & Übelkeit', src: 'FIDE', unit: 'mg', ka: true,
+    ref: 'Dipidolor 7,5 mg/ml, Piramal Critical Care, DE/AT gemeinsamer Text, Stand 03/2026', url: 'https://medikamente.basg.gv.at/documents/15315__DOTC_FACH_INFO.pdf',
+    limits: [{ if: [['age', '<', 1]], msg: 'Fachinformation: bei Säuglingen kontraindiziert (Abschnitt 4.3).' }],
+    rules: [R([ad], 'Erwachsene', 'i.m. / s.c.', [fx('Einzeldosis', 15)], 'Bei Bedarf Nachinjektion innerhalb von 30 min.'),
+      R([ad], 'Erwachsene', 'i.v. langsam (10 mg/min)', [fx('Einzeldosis', 7.5, 22.5)]),
+      R([ch], 'Kinder und Jugendliche', 'i.m. / s.c.', [pk('Einzeldosis', 0.05, 0.2)]),
+      R([ch], 'Kinder und Jugendliche', 'i.v. langsam', [pk('Einzeldosis', 0.05, 0.1)])],
+    notes: ['Wiederholung alle 6–8 h. Anfangsdosis reduzieren bei Kachexie, über 65 Jahre, Leber- oder Niereninsuffizienz.', 'Begrenzte Daten unter 5 Jahren.'] },
+  { id: 'mor-fi', name: 'Morphin', ind: 'Starke Schmerzen (Fachinformation)', g: 'Schmerz & Übelkeit', src: 'FIDE', unit: 'mg', ka: true,
+    ref: 'Morphinsulfat-GRY Injektions-/Infusionslösung, TEVA, Deutschland, Stand 10/2023', url: 'https://www.teva.de/assets/products/de/label/Morphinsulfat-GRY%20Injektionslosung%2C%20Infusionslosung%20-%205.pdf?pzn=4074047',
+    rules: [R([ad], 'Erwachsene', 'i.v. langsam', [fx('Einzeldosis', 5, 10)]),
+      R([ad], 'Erwachsene', 'i.v. Dauerinfusion', [fx('Anfangsdosis', 1, 2, { unit: 'mg/h' })], 'Im Allgemeinen höchstens 100 mg/Tag.'),
+      R([ad], 'Erwachsene', 'i.m. / s.c.', [fx('Einzeldosis', 10, 30)]),
+      R([ch], 'Kinder', 'i.v. (verdünnt)', [pk('Einzeldosis', 0.05, 0.1)]),
+      R([ch], 'Kinder', 'i.v. Dauerinfusion', [pk('Anfangsdosis', 0.01, 0.03, { unit: 'mg/h' })], 'Höchstens 0,5–1 mg/kg/Tag. Neugeborene höchstens 0,015–0,02 mg/kg/h.'),
+      R([ch], 'Kinder', 'i.m. / s.c.', [pk('Einzeldosis', 0.05, 0.2, { max: 15 })])],
+    notes: ['Dosisangaben als Morphinsulfat.', 'Wiederholung meist alle 4–6 h. Ältere (ab etwa 75) und schlechter Allgemeinzustand: vorsichtiger.', 'Unter 1 Jahr nur mit besonderer Vorsicht (Abschnitt 4.4).'] },
+  { id: 'nalox-fi', name: 'Naloxon', ind: 'Opioid-Atemdepression / Überdosierung (Fachinformation)', g: 'Opioide (Anästhesie)', src: 'FIAT', unit: 'mg', ka: true,
+    ref: 'Naloxon B. Braun 0,4 mg/ml, B. Braun, Österreich, Stand 12/2017 (alt)', url: 'https://medikamente.basg.gv.at/documents/1-27084__DOTC_FACH_INFO.pdf',
+    rules: [R([ad], 'Erwachsene, postoperativ', 'i.v.', [fx('Initial', 0.1, 0.2), fx('weitere Dosen alle 2 min', 0.1)]),
+      R([ad], 'Erwachsene, Überdosierung', 'i.v. (alternativ i.m.)', [fx('Initial, alle 2–3 min', 0.4, 2)], 'Nach 10 mg ohne Besserung andere Ursache annehmen.'),
+      R([ch], 'Kinder, postoperativ', 'i.v.', [pk('Initial, alle 2–3 min', 0.01, 0.02)]),
+      R([ch], 'Kinder, Überdosierung', 'i.v. (i.m. wenn kein Zugang)', [pk('Initial', 0.01), pk('Folgedosis bei unzureichender Wirkung', 0.1)])],
+    notes: ['Viele Opioide wirken länger als Naloxon – engmaschig überwachen.'] }
+  );
+})();
+
+
+/* Perfusor: Standardkonzentrationen DIVI/ADKA 2025 (50-ml-Spritze) */
+const PERF = [
+  { n: 'Noradrenalin', c: [0.02, 0.1, 0.2, 0.4], u: 'mg/ml', d: 'µg/kg/min' },
+  { n: 'Adrenalin', c: [0.02, 0.1, 0.2], u: 'mg/ml', d: 'µg/kg/min', range: { lo: 0.05, hi: 1, u: 'µg/kg/min', t: 'S2k Anaphylaxie 2021: Infusion 0,05–1,0 µg/kg/min' } },
+  { n: 'Dobutamin', c: [5], u: 'mg/ml', d: 'µg/kg/min' },
+  { n: 'Propofol', c: [20], u: 'mg/ml', d: 'mg/kg/h', note: 'Laut DIVI/ADKA max. 12 h nach Anbruch verwenden.' },
+  { n: 'Esketamin', c: [25], u: 'mg/ml', d: 'mg/kg/h', note: 'Ketamin ist in der Liste nicht enthalten (Verwechslungsgefahr).' },
+  { n: 'Midazolam', c: [2], u: 'mg/ml', d: 'mg/kg/h' },
+  { n: 'Remifentanil', c: [0.1], u: 'mg/ml', d: 'µg/kg/min', note: 'Fachinformation: bei Adipositas und manueller Infusion auf das ideale Körpergewicht beziehen; ab 65 Jahren Startdosis halbieren.' },
+  { n: 'Sufentanil', c: [5, 10, 20], u: 'µg/ml', d: 'µg/kg/h' },
+  { n: 'Dexmedetomidin', c: [8], u: 'µg/ml', d: 'µg/kg/h' },
+  { n: 'Clonidin', c: [15], u: 'µg/ml', d: 'µg/h' },
+  { n: 'Heparin', c: [200, 500], u: 'I.E./ml', d: 'I.E./h' },
+  { n: 'Andere (Konzentration eingeben)', c: [], u: null, d: 'µg/kg/min' },
+];
+const MASS_UNITS = ['µg/kg/min', 'µg/kg/h', 'mg/kg/h', 'µg/min', 'µg/h', 'mg/h'];
+const IE_UNITS = ['I.E./kg/h', 'I.E./h'];
+
+/* Gewichtsbezug bei Adipositas */
+const SCALARS = [
+  ['Propofol (Einleitung)', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Propofol (Infusion)', 'ABW', 'AAGBI/SOBA 2015'],
+  ['Thiopental', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Fentanyl', 'LBW', 'AAGBI/SOBA 2015 (SAA/BPR: Maximaldosis nach idealem KG)'],
+  ['Morphin', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Alfentanil', 'ABW', 'AAGBI/SOBA 2015'],
+  ['Remifentanil (manuelle Infusion)', 'IBW', 'Fachinformation Ultiva'],
+  ['Rocuronium', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Atracurium', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Vecuronium', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Succinylcholin', 'TBW', 'AAGBI/SOBA 2015 (höhere Cholinesterase-Aktivität)'],
+  ['Neostigmin (max. 5 mg)', 'ABW', 'AAGBI/SOBA 2015'],
+  ['Sugammadex', 'TBW', 'EU-Fachinformation Bridion (seit 2021, auch BMI ≥ 40). AAGBI 2015 nannte noch ABW.'],
+  ['Paracetamol', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Bupivacain, Lidocain', 'LBW', 'AAGBI/SOBA 2015'],
+  ['Antibiotika', 'ABW', 'AAGBI/SOBA 2015'],
+  ['Niedermolekulares Heparin', 'ABW', 'AAGBI/SOBA 2015'],
+];
+const SCALAR_NAME = { TBW: 'tatsächliches KG', IBW: 'ideales KG', LBW: 'mageres KG', ABW: 'angepasstes KG', IBW_OB: 'ideales KG ab BMI 30', LBW_OB: 'mageres KG ab BMI 30' };
+
+/* ───────────── Speicher ───────────── */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pdoc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('pdoc.' + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ───────────── Hilfen ───────────── */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function num(s) {
+  if (s == null) return NaN;
+  const t = String(s).trim().replace(/\s/g, '').replace(',', '.');
+  if (t === '' || !/^\d*\.?\d+$|^\d+\.$/.test(t)) return NaN;
+  return parseFloat(t);
+}
+function fmt(x) {
+  if (x == null || !isFinite(x)) return '–';
+  const a = Math.abs(x);
+  const o = a >= 1000 ? { maximumFractionDigits: 0 } : a >= 100 ? { maximumFractionDigits: 1 } : a >= 1 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 3 };
+  return x.toLocaleString('de-DE', o);
+}
+function perKgUnit(u) { const i = u.indexOf('/'); return i < 0 ? u + '/kg' : u.slice(0, i) + '/kg' + u.slice(i); }
+function withMicro(v, u) { return (u === 'mg' && v < 1) ? ` <small>(${fmt(v * 1000)} µg)</small>` : ''; }
+
+/* ───────────── Patient ───────────── */
+const P = { kg: NaN, ageMode: 'exact', ageY: NaN, ageM: NaN, height: NaN, sex: null };
+const RAW = { kg: '', ageY: '', ageM: '', height: '' };
+let ibwFormula = store.get('ibw', 'devine');
+
+function patient() {
+  const r = { kg: P.kg, ok: false, err: [], warn: [], age: null, d: {} };
+  const bad = Object.keys(RAW).filter(k => RAW[k].trim() !== '' && !isFinite(P[k]));
+  if (bad.length) r.err.push(`Ungültige Zahl bei: ${bad.map(k => ({ kg: 'Gewicht', ageY: 'Jahre', ageM: 'Monate', height: 'Größe' }[k])).join(', ')}.`);
+  if (!isFinite(P.kg)) r.err.push('');
+  else if (P.kg < 0.3 || P.kg > 350) r.err.push('Gewicht außerhalb von 0,3–350 kg – bitte prüfen.');
+  if (P.ageMode === 'adult') r.age = { lo: 18, hi: 120, exact: null };
+  else if (isFinite(P.ageY) || isFinite(P.ageM)) {
+    const y = isFinite(P.ageY) ? P.ageY : 0, m = isFinite(P.ageM) ? P.ageM : 0;
+    if (y < 0 || y > 120 || m < 0 || m > 11 || !Number.isInteger(y) || !Number.isInteger(m)) r.err.push('Alter: ganze Jahre (0–120) und Monate (0–11) eingeben.');
+    else { const e = y + m / 12; r.age = { lo: e, hi: e, exact: e }; }
+  }
+  const h = P.height;
+  if (isFinite(h) && (h < 40 || h > 250)) r.err.push('Größe außerhalb von 40–250 cm – bitte prüfen.');
+  r.ok = r.err.length === 0;
+  if (!r.ok) return r;
+  const adult = r.age && r.age.lo >= 18;
+  // Grobe Plausibilität Gewicht/Alter (fängt Tippfehler wie 8 statt 80 kg)
+  if (adult && P.kg < 30) r.warn.push(`${fmt(P.kg)} kg sind für Erwachsene ungewöhnlich wenig – Gewicht prüfen.`);
+  if (r.age && r.age.exact != null) {
+    const a = r.age.exact;
+    if (a < 1 && P.kg > 15) r.warn.push('Gewicht für einen Säugling ungewöhnlich hoch – prüfen.');
+    if (a >= 1 && a < 6 && (P.kg < 5 || P.kg > 45)) r.warn.push('Gewicht für dieses Alter ungewöhnlich – prüfen.');
+    if (a >= 6 && a < 12 && (P.kg < 12 || P.kg > 110)) r.warn.push('Gewicht für dieses Alter ungewöhnlich – prüfen.');
+  }
+  const d = r.d;
+  if (isFinite(h)) {
+    d.bmi = P.kg / ((h / 100) ** 2);
+    d.bsa = Math.sqrt(h * P.kg / 3600);
+    if (P.sex && adult) {
+      d.ibwDevine = (P.sex === 'm' ? 50 : 45.5) + 0.91 * (h - 152.4);
+      d.ibwBroca = h - (P.sex === 'm' ? 100 : 105);
+      d.ibw = ibwFormula === 'broca' ? d.ibwBroca : d.ibwDevine;
+      d.lbw = P.sex === 'm' ? 9270 * P.kg / (6680 + 216 * d.bmi) : 9270 * P.kg / (8780 + 244 * d.bmi);
+      d.abw = d.ibw + 0.4 * (P.kg - d.ibw);
+      if (d.ibw <= 0) { delete d.ibw; delete d.abw; }
+    }
+    if (adult && (d.bmi < 15 || d.bmi > 70)) r.warn.push(`BMI ${fmt(d.bmi)} ungewöhnlich – Gewicht und Größe prüfen.`);
+  }
+  return r;
+}
+
+/* Gewicht für einen Bezug (TBW/IBW/LBW/ABW) */
+function weightFor(scalar, pt) {
+  const d = pt.d;
+  if (!scalar || scalar === 'TBW') return { kg: pt.kg, label: 'KG' };
+  if (scalar.endsWith('_OB')) {
+    const base = scalar.slice(0, 3);
+    if (d.bmi >= 30) { const r = weightFor(base, pt); if (!r.warn) r.label += ' wegen BMI ≥ 30'; return r; }
+    if (d.bmi == null) return { kg: pt.kg, label: 'KG', note: `bei Adipositas laut Quelle ${SCALAR_NAME[base]} – Größe fehlt` };
+    return { kg: pt.kg, label: 'KG' };
+  }
+  const v = { IBW: d.ibw, LBW: d.lbw, ABW: d.abw }[scalar];
+  if (v != null && isFinite(v) && v > 0) {
+    const r = { kg: v, label: SCALAR_NAME[scalar] + (scalar === 'IBW' ? (ibwFormula === 'broca' ? ', Broca' : ', Devine') : '') };
+    if (scalar === 'IBW' && v > pt.kg) r.warn = 'Ideales Körpergewicht liegt über dem tatsächlichen Gewicht – bitte prüfen.';
+    if (scalar === 'IBW' && ibwFormula === 'devine' && P.height < 152.4) r.warn = 'Devine-Formel unter 152,4 cm unzuverlässig.';
+    return r;
+  }
+  return { kg: pt.kg, label: 'KG', warn: `${SCALAR_NAME[scalar]} nicht berechenbar (Größe, Geschlecht und Erwachsenenalter nötig) – tatsächliches Gewicht verwendet. Bei Übergewicht ist das zu hoch.` };
+}
+
+/* ───────────── Bedingungen ───────────── */
+const OPS = { '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
+function evalCond([k, op, t], pt) {
+  if (k === 'kg') return OPS[op](pt.kg, t);
+  if (!pt.age) return null;
+  const f = k === 'age' ? x => Math.floor(x + 1e-9) : x => Math.floor(x * 12 + 1e-6);
+  const a = f(pt.age.lo), b = f(pt.age.hi);
+  const ra = OPS[op](a, t), rb = OPS[op](b, t);
+  return ra && rb ? true : (!ra && !rb ? false : null);
+}
+function evalAll(conds, pt) {
+  let unknown = false;
+  for (const c of conds || []) { const r = evalCond(c, pt); if (r === false) return false; if (r === null) unknown = true; }
+  return unknown ? null : true;
+}
+function condText([k, op, t]) {
+  const w = { '<': 'unter', '<=': 'bis', '>': 'über', '>=': 'ab' }[op];
+  return `${w} ${fmt(t)} ${k === 'kg' ? 'kg' : k === 'age' ? 'Jahre' : 'Monate'}`;
+}
+/* Hinweis, wenn der Patient nahe an einer Grenze der Quelle liegt */
+function boundaryWarn(conds, pt, out) {
+  for (const [k, op, t] of conds || []) {
+    if (k === 'kg') {
+      const tol = t >= 10 ? 1 : 0.5;
+      if (Math.abs(pt.kg - t) <= tol) out.add(`Gewicht nahe an der Grenze ${fmt(t)} kg der Quelle – Zuordnung prüfen.`);
+    } else if (pt.age && pt.age.exact != null) {
+      // Grenzpunkt als genaues Alter: „unter 6“/„ab 6“ → 6. Geburtstag, „bis 12“/„über 12“ → 13. Geburtstag
+      const b = (op === '<' || op === '>=') ? t : t + 1;
+      const x = k === 'age' ? pt.age.exact : pt.age.exact * 12;
+      if (Math.abs(x - b) < 0.5) out.add(k === 'age'
+        ? `Alter nahe am ${fmt(b)}. Geburtstag – dort wechselt die Angabe der Quelle. Zuordnung prüfen.`
+        : `Alter nahe an ${fmt(b)} Monaten – dort wechselt die Angabe der Quelle. Zuordnung prüfen.`);
+    }
+  }
+}
+
+/* ───────────── Rechnen ───────────── */
+function calcItem(it, e, pt, concV) {
+  const unit = it.unit || e.unit;
+  const res = { l: it.l, unit, warns: [] };
+  const scal = weightFor(it.scalar, pt);
+  if (scal.warn) res.warns.push(scal.warn);
+  const wTxt = `${fmt(scal.kg)} kg${scal.label !== 'KG' ? ' (' + scal.label + ')' : ''}`;
+  if (it.perKg != null) {
+    const raw = it.perKg * scal.kg;
+    res.v = it.max != null ? Math.min(raw, it.max) : raw;
+    res.calc = `${fmt(it.perKg)} ${perKgUnit(unit)} × ${wTxt} = ${fmt(raw)} ${unit}`;
+    if (it.max != null && raw > it.max) res.calc += ` → begrenzt auf ${fmt(it.max)} ${unit}${it.maxNote ? ' (' + it.maxNote + ')' : ''}`;
+    else if (it.max != null) res.calc += ` · max. ${fmt(it.max)} ${unit}`;
+  } else if (it.perKgRange) {
+    const [a, b] = it.perKgRange, ra = a * scal.kg, rb = b * scal.kg;
+    const ca = it.max != null ? Math.min(ra, it.max) : ra, cb = it.max != null ? Math.min(rb, it.max) : rb;
+    res.v = ca; res.v2 = cb;
+    res.calc = `${fmt(a)}–${fmt(b)} ${perKgUnit(unit)} × ${wTxt}` + (it.max != null ? ` · max. ${fmt(it.max)} ${unit}` : '');
+    if (it.max != null && rb > it.max) res.calc += ' (begrenzt)';
+  } else if (it.fixed != null) {
+    res.v = it.fixed; res.calc = e.src === 'OWN' || e.edited ? 'feste Dosis' : 'feste Dosis laut Quelle';
+  } else if (it.fixedRange) {
+    res.v = it.fixedRange[0]; res.v2 = it.fixedRange[1]; res.calc = e.src === 'OWN' || e.edited ? 'feste Dosis' : 'feste Dosis laut Quelle';
+  }
+  if (scal.note && res.calc) res.calc += ` · ${scal.note}`;
+  res.total = !!it.total;
+  if (concV && unit === e.unit && !['ml', 'J'].includes(unit) && unit.indexOf('/') < 0 && !it.total && res.v != null) {
+    res.vol = res.v / concV; if (res.v2 != null) res.vol2 = res.v2 / concV;
+  }
+  return res;
+}
+
+function evaluate(e, pt) {
+  const out = { blocked: [], cautions: [], rules: [], noData: false, gaps: [], warns: new Set() };
+  for (const lim of e.limits || []) {
+    const r = evalAll(lim.if, pt);
+    if (r === true) (lim.soft ? out.cautions : out.blocked).push(lim.soft ? '⚠︎ ' + lim.msg : lim.msg);
+    else if (r === null) out.cautions.push('Alter fehlt – bitte prüfen: ' + lim.msg);
+    boundaryWarn(lim.if, pt, out.warns);
+  }
+  const concV = currentConc(e);
+  if (e.obese && pt.d.ibw && pt.kg >= 1.3 * pt.d.ibw) out.warns.add(`Gewicht mindestens 30 % über dem idealen KG (${fmt(pt.d.ibw)} kg): Laut Fachinformation die Dosis unter Berücksichtigung des Idealgewichts reduzieren. PDoc rechnet hier mit dem tatsächlichen Gewicht.`);
+  for (const rule of e.rules) {
+    const r = evalAll(rule.when, pt);
+    boundaryWarn(rule.when, pt, out.warns);
+    if (r === false) continue;
+    const items = (rule.items || []).map(it => calcItem(it, e, pt, concV));
+    // Einzeldosis größer als Gesamt-Maximum?
+    const tot = items.find(i => i.total);
+    if (tot) for (const i of items) if (!i.total && i.unit === tot.unit && (i.v2 ?? i.v) > tot.v + 1e-9) out.warns.add(`${i.l}: ${fmt(i.v2 ?? i.v)} ${i.unit} liegt über der Maximaldosis von ${fmt(tot.v)} ${tot.unit}.`);
+    if (e.adultMax && rule.when.some(c => c[0] === 'age' && c[1] === '<' && c[2] === 18))
+      for (const i of items) if (!i.total && i.unit === (e.adultMax.u || e.unit) && (i.v2 ?? i.v) > e.adultMax.v + 1e-9) out.warns.add(e.adultMax.t);
+    items.forEach(i => i.warns.forEach(w => out.warns.add(w)));
+    out.rules.push({ rule, maybe: r === null, items });
+  }
+  if (!out.rules.length) out.noData = true;
+  if (e.routeGaps) {
+    const routes = [...new Set(e.rules.map(r => r.route))];
+    for (const ro of routes) if (!out.rules.some(x => x.rule.route === ro)) out.gaps.push(ro);
+  }
+  return out;
+}
+
+function currentConc(e) {
+  const m = store.get('conc', {});
+  const v = m[e.id];
+  return (typeof v === 'number' && v > 0) ? v : null;
+}
+
+/* ───────────── Darstellung Karte ───────────── */
+function valHtml(i) {
+  if (i.v == null) return '';
+  const main = i.v2 != null && i.v2 !== i.v ? `${fmt(i.v)}–${fmt(i.v2)}` : fmt(i.v);
+  return `${main} <small>${esc(i.unit)}</small>${i.v2 == null ? withMicro(i.v, i.unit) : ''}`;
+}
+function cardHtml(e, pt) {
+  const s = SRC[e.src] || SRC.OWN;
+  const badgeCls = e.edited ? 'badge own' : s.level === 'secondary' ? 'badge sec' : s.level === 'own' ? 'badge own' : 'badge';
+  let body = '';
+  if (!pt.ok) body = `<div class="msg info">${isFinite(P.kg) ? 'Eingaben prüfen.' : 'Gewicht eingeben, dann erscheint die Dosis.'}</div>`;
+  else {
+    const ev = evaluate(e, pt);
+    if (ev.blocked.length) body = ev.blocked.map(m => `<div class="msg stop">⛔ ${esc(m)}</div>`).join('');
+    else {
+      body += ev.cautions.map(m => `<div class="msg warn">${esc(m)}</div>`).join('');
+      if (ev.noData) body += `<div class="msg info">Für diesen Patienten nennt die Quelle keine Dosis.</div>`;
+      if (ev.rules.some(r => r.maybe)) body += `<div class="msg info">Alter genauer angeben, um die passende Zeile zu bestimmen.</div>`;
+      for (const { rule, maybe, items } of ev.rules) {
+        const who = rule.who || (rule.when.length ? rule.when.map(condText).join(' · ') : '');
+        body += `<div class="rule${maybe ? ' maybe' : ''}"><div class="rule-h">${rule.route ? `<span class="route">${esc(rule.route)}</span>` : ''}${who ? `<span class="who">${esc(who)}</span>` : ''}</div>`;
+        for (const i of items) {
+          body += `<div class="item"><span class="lbl">${esc(i.l)}</span><span class="val">${valHtml(i)}</span></div>`;
+          if (i.vol != null) body += `<div class="vol">= ${fmt(i.vol)}${i.vol2 != null && i.vol2 !== i.vol ? '–' + fmt(i.vol2) : ''} ml</div>`;
+          if (i.calc) body += `<div class="calc">${esc(i.calc)}</div>`;
+        }
+        if (rule.text) body += `<div class="rtext">${esc(rule.text)}</div>`;
+        body += `</div>`;
+      }
+      for (const g of ev.gaps) body += `<div class="msg info">${esc(g)}: für diesen Patienten keine Angabe in der Quelle.</div>`;
+      body += [...ev.warns].map(w => `<div class="msg warn">⚠︎ ${esc(w)}</div>`).join('');
+    }
+  }
+  return `<article class="card" data-id="${esc(e.id)}">
+    <header><div><h3>${esc(e.name)}</h3><div class="ind">${esc(e.ind || '')}</div></div><span class="${badgeCls}">${esc(s.short)}${e.edited ? ' · geändert' : ''}</span></header>
+    <div class="cbody">${body}</div>
+    <details class="more"${openDetails.has(e.id) ? ' open' : ''}><summary>Details, Konzentration, Quelle</summary><div class="dbody">${detailsHtml(e)}</div></details>
+  </article>`;
+}
+function detailsHtml(e) {
+  const s = SRC[e.src] || SRC.OWN;
+  let h = '';
+  const canVol = !['ml', 'J'].includes(e.unit);
+  if (canVol) {
+    const cur = currentConc(e);
+    const presets = e.conc || [];
+    const isPreset = presets.some(p => p[0] === cur);
+    h += `<div><b>Konzentration für die Volumenangabe</b></div><div class="concrow">
+      <div class="inp"><select data-conc="${esc(e.id)}"><option value="">keine</option>${presets.map(p => `<option value="${p[0]}"${p[0] === cur ? ' selected' : ''}>${esc(p[1])}</option>`).join('')}<option value="custom"${cur && !isPreset ? ' selected' : ''}>eigene …</option></select></div>
+      <div class="inp"${cur && !isPreset ? '' : ' hidden'} data-cbox="${esc(e.id)}"><input data-cv="${esc(e.id)}" inputmode="decimal" placeholder="–" value="${cur && !isPreset ? fmt(cur) : ''}"><em>${esc(e.unit)}/ml</em></div></div>`;
+  }
+  const notes = [...(e.notes || [])];
+  if (e.ka) notes.push('Die Grenze Kind/Erwachsene bei 18 Jahren ist eine Festlegung von PDoc; die Quelle sagt nur „Kinder“ bzw. „Erwachsene“.');
+  if (notes.length) h += `<ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  h += `<div><b>Alle Angaben der Quelle</b></div><table class="alltab">`;
+  for (const lim of e.limits || []) h += `<tr><td>${esc(lim.if.map(condText).join(' · '))}</td><td>⛔ ${esc(lim.msg)}</td></tr>`;
+  for (const r of e.rules) {
+    const who = (r.who ? r.who : 'alle') + (r.route ? ' · ' + r.route : '');
+    const its = (r.items || []).map(i => {
+      const u = i.unit || e.unit;
+      let v = i.perKg != null ? `${fmt(i.perKg)} ${perKgUnit(u)}` : i.perKgRange ? `${fmt(i.perKgRange[0])}–${fmt(i.perKgRange[1])} ${perKgUnit(u)}` : i.fixed != null ? `${fmt(i.fixed)} ${u}` : i.fixedRange ? `${fmt(i.fixedRange[0])}–${fmt(i.fixedRange[1])} ${u}` : '';
+      if (i.max != null) v += `, max. ${fmt(i.max)} ${u}`;
+      if (i.scalar && i.scalar !== 'TBW') v += ` (${SCALAR_NAME[i.scalar]})`;
+      return `${esc(i.l)}: ${esc(v)}`;
+    });
+    if (r.text) its.push(esc(r.text));
+    h += `<tr><td>${esc(who)}</td><td>${its.join('<br>')}</td></tr>`;
+  }
+  h += `</table>`;
+  if (e.src === 'OWN') h += `<p><b>Quelle:</b> ${esc(e.srcText || '–')}</p>`;
+  else {
+    if (e.edited) h += `<div class="msg warn">Von dir geändert am ${esc(e.edited)}${e.srcText ? ': ' + esc(e.srcText) : ''}. Die Originalwerte der Quelle gelten hier nicht mehr.</div>`;
+    h += `<p><b>Quelle:</b> ${esc(s.full)}${e.ref ? ' ' + esc(e.ref) : ''} ${(e.url || s.url) ? `<a href="${esc(e.url || s.url)}" target="_blank" rel="noopener">Dokument öffnen</a>` : ''}<br><span class="small">${esc(s.lic)}</span></p>`;
+  }
+  h += `<div class="actions"><button class="btn ghost sm" data-edit="${esc(e.id)}" type="button">Bearbeiten</button>`
+    + (e.src === 'OWN' ? `<button class="btn danger sm" data-del="${esc(e.id)}" type="button">Löschen</button>`
+      : (e.edited ? `<button class="btn danger sm" data-restore="${esc(e.id)}" type="button">Original wiederherstellen</button>` : '')
+        + `<button class="btn ghost sm" data-hide="${esc(e.id)}" type="button">Ausblenden</button>`) + `</div>`;
+  return h;
+}
+
+/* ───────────── Notfall-Liste ───────────── */
+let group = 'Alle', query = '';
+const openDetails = new Set();
+function renderList() {
+  const pt = patient();
+  const q = query.trim().toLowerCase();
+  const items = allDrugs().filter(e => (group === 'Alle' || e.g === group) && (!q || (e.name + ' ' + e.ind + ' ' + e.g).toLowerCase().includes(q)));
+  let h = '';
+  for (const g of ALLGROUPS()) {
+    const gi = items.filter(e => e.g === g);
+    if (!gi.length) continue;
+    h += `<div class="ghead">${esc(g)}</div>` + gi.map(e => cardHtml(e, pt)).join('');
+  }
+  $('#list').innerHTML = h || `<div class="msg info">Nichts gefunden.</div>`;
+}
+function renderGroups() {
+  $('#groups').innerHTML = ['Alle', ...ALLGROUPS().filter(g => g !== 'Eigene' || own.some(o => o.g === 'Eigene'))].map(g => `<button class="chip" type="button" aria-pressed="${g === group}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+}
+
+/* ───────────── Patientenfeld ───────────── */
+function renderPatient() {
+  const pt = patient();
+  const d = pt.d;
+  const parts = [];
+  if (pt.ok && d.bmi) parts.push(`BMI <b>${fmt(d.bmi)}</b>`);
+  if (pt.ok && d.ibw) parts.push(`ideales KG <b>${fmt(d.ibw)} kg</b>`);
+  if (pt.ok && d.lbw) parts.push(`mageres KG <b>${fmt(d.lbw)} kg</b>`);
+  if (pt.ok && d.bsa) parts.push(`KOF <b>${fmt(d.bsa)} m²</b>`);
+  $('#derived').innerHTML = parts.join('');
+  const errs = pt.err.filter(Boolean).concat(pt.warn);
+  $('#perr').hidden = !errs.length;
+  $('#perr').textContent = errs.join(' ');
+  $('#kgBox').classList.toggle('bad', isFinite(P.kg) && !pt.ok);
+  const chip = $('#pchip');
+  if (!isFinite(P.kg)) { chip.textContent = 'Gewicht fehlt'; chip.classList.add('empty'); }
+  else {
+    let t = `${fmt(P.kg)} kg`;
+    if (P.ageMode === 'adult') t += ' · erwachsen';
+    else if (pt.age) t += ` · ${Math.floor(pt.age.exact)} J${isFinite(P.ageM) && P.ageM ? ' ' + P.ageM + ' M' : ''}`;
+    if (isFinite(P.height)) t += ` · ${fmt(P.height)} cm`;
+    if (P.sex) t += P.sex === 'm' ? ' · ♂' : ' · ♀';
+    if (pt.ok && pt.warn.length) t = '⚠︎ ' + t;
+    chip.textContent = t; chip.classList.toggle('empty', !pt.ok || pt.warn.length > 0);
+  }
+}
+function setSeg(el, v) { el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+function update() { renderPatient(); renderView(); }
+
+/* ───────────── Perfusor ───────────── */
+const PF = { drug: 0, mode: 'dose' };
+function pfInit() {
+  $('#pfDrug').innerHTML = PERF.map((p, i) => `<option value="${i}">${esc(p.n)}</option>`).join('');
+  pfDrugChanged();
+}
+function pfDrugChanged() {
+  PF.drug = +$('#pfDrug').value || 0;
+  const p = PERF[PF.drug];
+  $('#pfConc').innerHTML = p.c.map(c => `<option value="${c}">${fmt(c)} ${esc(p.u)}</option>`).join('');
+  $('#pfConcRow').hidden = !p.c.length;
+  $('#pfCustom').hidden = !!p.c.length;
+  pfUnits(p.d);
+  pfRender();
+}
+function pfConcUnit() { const p = PERF[PF.drug]; return p.c.length ? p.u : $('#pfCustomU').value; }
+function pfUnits(def) {
+  const units = pfConcUnit() === 'I.E./ml' ? IE_UNITS : MASS_UNITS;
+  const cur = def || $('#pfUnit').value;
+  $('#pfUnit').innerHTML = units.map(u => `<option${u === cur ? ' selected' : ''}>${u}</option>`).join('');
+}
+function pfScalarOptions(pt) {
+  const opts = [['TBW', `tatsächliches KG (${fmt(pt.kg)} kg)`]];
+  for (const k of ['IBW', 'LBW', 'ABW']) { const v = pt.d && pt.d[k.toLowerCase()]; if (v) opts.push([k, `${SCALAR_NAME[k]} (${fmt(v)} kg)`]); }
+  const cur = $('#pfScalar').value || 'TBW';
+  $('#pfScalar').innerHTML = opts.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+}
+function toPerHour(dose, unit, w) {
+  return { 'µg/kg/min': dose * w * 60, 'µg/kg/h': dose * w, 'mg/kg/h': dose * 1000 * w, 'µg/min': dose * 60, 'µg/h': dose, 'mg/h': dose * 1000, 'I.E./kg/h': dose * w, 'I.E./h': dose }[unit];
+}
+function fromPerHour(base, unit, w) {
+  return { 'µg/kg/min': base / w / 60, 'µg/kg/h': base / w, 'mg/kg/h': base / 1000 / w, 'µg/min': base / 60, 'µg/h': base, 'mg/h': base / 1000, 'I.E./kg/h': base / w, 'I.E./h': base }[unit];
+}
+function pfRender() {
+  const pt = patient();
+  const p = PERF[PF.drug];
+  const cu = pfConcUnit();
+  const cv = p.c.length ? +$('#pfConc').value : num($('#pfCustomV').value);
+  const unit = $('#pfUnit').value;
+  const perKg = unit.includes('/kg');
+  $('#pfScalarF').hidden = !perKg;
+  if (pt.ok) pfScalarOptions(pt);
+  $('#pfDoseF').hidden = PF.mode !== 'dose';
+  $('#pfRateF').hidden = PF.mode !== 'rate';
+  let hint = '';
+  if (p.note) hint += `<div class="msg info">${esc(p.note)}</div>`;
+  if (p.range) hint += `<div class="msg info">${esc(p.range.t)}</div>`;
+  const res = $('#pfResult');
+  const concBase = cu === 'mg/ml' ? cv * 1000 : cv; // µg/ml bzw. I.E./ml
+  const baseU = cu === 'I.E./ml' ? 'I.E.' : 'µg';
+  if (!isFinite(cv) || cv <= 0) { res.innerHTML = '<div class="sub">Konzentration eingeben.</div>'; $('#pfHint').innerHTML = hint; return; }
+  let w = NaN, wLabel = '';
+  if (perKg) {
+    if (!pt.ok) { res.innerHTML = '<div class="sub">Für /kg-Einheiten zuerst das Gewicht eingeben.</div>'; $('#pfHint').innerHTML = hint; return; }
+    const ws = weightFor($('#pfScalar').value || 'TBW', pt); w = ws.kg; wLabel = `${fmt(w)} kg (${ws.label})`;
+    if (ws.warn) hint += `<div class="msg warn">⚠︎ ${esc(ws.warn)}</div>`;
+  }
+  const concTxt = `${fmt(cv)} ${cu}`;
+  if (PF.mode === 'dose') {
+    const dose = num($('#pfDose').value);
+    if (!isFinite(dose) || dose <= 0) { res.innerHTML = '<div class="sub">Dosis eingeben.</div>'; $('#pfHint').innerHTML = hint; return; }
+    const base = toPerHour(dose, unit, w);
+    const rate = base / concBase;
+    res.innerHTML = `<div class="big">${fmt(rate)} ml/h</div>
+      <div class="sub">${unit === 'mg/h' || unit === 'I.E./h' ? `${fmt(dose)} ${unit}` : `${fmt(dose)} ${unit}${perKg ? ' × ' + wLabel : ''} = ${fmt(baseU === 'µg' ? base / 1000 : base)} ${baseU === 'µg' ? 'mg' : 'I.E.'}/h`} · bei ${concTxt}</div>
+      <div class="sub">50-ml-Spritze reicht ca. ${fmt(50 / rate)} h</div>`;
+    if (rate < 0.1) hint += `<div class="msg warn">⚠︎ Sehr kleine Laufrate – andere Konzentration oder Eingabe prüfen.</div>`;
+    if (rate > 100) hint += `<div class="msg warn">⚠︎ Sehr hohe Laufrate – Einheit und Eingabe prüfen.</div>`;
+    if (p.range && unit === p.range.u && (dose < p.range.lo || dose > p.range.hi)) hint += `<div class="msg warn">⚠︎ Außerhalb des Bereichs der S2k-Leitlinie (${fmt(p.range.lo)}–${fmt(p.range.hi)} ${p.range.u}).</div>`;
+  } else {
+    const rate = num($('#pfRate').value);
+    if (!isFinite(rate) || rate <= 0) { res.innerHTML = '<div class="sub">Laufrate eingeben.</div>'; $('#pfHint').innerHTML = hint; return; }
+    const base = rate * concBase;
+    const dose = fromPerHour(base, unit, w);
+    res.innerHTML = `<div class="big">${fmt(dose)} <span style="font-size:22px">${unit}</span></div>
+      <div class="sub">${fmt(rate)} ml/h × ${concTxt} = ${fmt(baseU === 'µg' ? base / 1000 : base)} ${baseU === 'µg' ? 'mg' : 'I.E.'}/h${perKg ? ' · bezogen auf ' + wLabel : ''}</div>`;
+    if (p.range && unit === p.range.u && (dose < p.range.lo || dose > p.range.hi)) hint += `<div class="msg warn">⚠︎ Außerhalb des Bereichs der S2k-Leitlinie (${fmt(p.range.lo)}–${fmt(p.range.hi)} ${p.range.u}).</div>`;
+  }
+  $('#pfHint').innerHTML = hint;
+}
+
+/* ───────────── Gewicht ───────────── */
+function renderWeight() {
+  const pt = patient(), d = pt.d;
+  const row = (n, v, f, hl) => `<tr${hl ? ' class="hl"' : ''}><td>${n}<div class="f">${f}</div></td><td class="v">${v}</td></tr>`;
+  let h = '';
+  if (!pt.ok) h = '<div class="msg info">Gewicht eingeben.</div>';
+  else {
+    const need = !(isFinite(P.height) && P.sex && pt.age && pt.age.lo >= 18);
+    h += '<table class="wtab">';
+    h += row('Tatsächliches Körpergewicht', `${fmt(pt.kg)} kg`, 'eingegeben');
+    h += row('BMI', d.bmi ? fmt(d.bmi) + ' kg/m²' : '–', 'Gewicht / Größe²');
+    h += row('Ideales KG (Devine)', d.ibwDevine ? fmt(d.ibwDevine) + ' kg' : '–', 'Männer 50, Frauen 45,5 + 0,91 × (Größe cm − 152,4)', ibwFormula === 'devine');
+    h += row('Ideales KG (Broca, AAGBI)', d.ibwBroca ? fmt(d.ibwBroca) + ' kg' : '–', 'Größe cm − 100 (Männer) bzw. − 105 (Frauen)', ibwFormula === 'broca');
+    h += row('Mageres KG (Janmahasatian)', d.lbw ? fmt(d.lbw) + ' kg' : '–', 'M: 9270 × KG / (6680 + 216 × BMI) · F: 9270 × KG / (8780 + 244 × BMI)');
+    h += row('Angepasstes KG', d.abw ? fmt(d.abw) + ' kg' : '–', 'ideales KG + 0,4 × (KG − ideales KG)');
+    h += row('Körperoberfläche (Mosteller)', d.bsa ? fmt(d.bsa) + ' m²' : '–', '√(Größe cm × KG / 3600)');
+    h += '</table>';
+    if (need) h += '<div class="msg info">Für ideales, mageres und angepasstes KG: Größe, Geschlecht und Erwachsenenalter angeben. Die Formeln gelten für Erwachsene.</div>';
+    if (d.abw && pt.kg < d.ibw) h += '<div class="msg warn">⚠︎ Gewicht liegt unter dem idealen KG – angepasstes KG dann nicht sinnvoll.</div>';
+  }
+  h += '<p class="muted small" style="margin:8px 0 0">Formeln: AAGBI/SOBA 2015 (Broca, Janmahasatian, angepasstes KG); Devine nach ARDSnet-Protokoll; Mosteller, N Engl J Med 1987.</p>';
+  $('#wPanel').innerHTML = h;
+  let s = '<table class="wtab">';
+  const obese = d.bmi >= 30;
+  for (const [n, k, src] of SCALARS) {
+    const v = k === 'TBW' ? pt.kg : d[k.toLowerCase()];
+    s += `<tr${obese ? ' class=""' : ''}><td>${esc(n)}<div class="f">${esc(SCALAR_NAME[k])} · ${esc(src)}</div></td><td class="v">${pt.ok && v ? fmt(v) + ' kg' : '–'}</td></tr>`;
+  }
+  s += '</table>';
+  if (pt.ok && d.bmi && !obese) s = '<div class="msg info">BMI unter 30: Die Unterschiede zwischen den Gewichten sind meist klein; Fachinformationen geben dann „mg/kg Körpergewicht“ an.</div>' + s;
+  $('#scalarPanel').innerHTML = s;
+}
+
+/* ───────────── Eigene und bearbeitete Einträge ───────────── */
+const clone = o => JSON.parse(JSON.stringify(o));
+let own = migrateOwn(store.get('own', []));
+let edits = store.get('edits', {});
+let hiddenIds = store.get('hidden', []);
+function migrateOwn(arr) { return (Array.isArray(arr) ? arr : []).filter(o => o && o.name).map(o => o.rules ? o : ownToDrug(o)); }
+/* Altes, einfaches Format (Version 1) in das volle Format umwandeln */
+function ownToDrug(o) {
+  const limits = [];
+  if (isFinite(o.minKg) && o.minKg > 0) limits.push({ if: [['kg', '<', o.minKg]], msg: `Laut deiner Quelle nicht unter ${fmt(o.minKg)} kg.` });
+  if (isFinite(o.minAge) && o.minAge > 0) limits.push({ if: [['age', '<', o.minAge]], msg: `Laut deiner Quelle nicht unter ${fmt(o.minAge)} Jahren.` });
+  const it = { l: 'Dosis' };
+  if (o.mode === 'fixed') it.fixed = o.dose;
+  else if (isFinite(o.dose2) && o.dose2 > o.dose) it.perKgRange = [o.dose, o.dose2];
+  else it.perKg = o.dose;
+  if (isFinite(o.max) && o.max > 0) it.max = o.max;
+  if (o.scalar && o.scalar !== 'TBW') it.scalar = o.scalar;
+  return { id: o.id, name: o.name, ind: o.ind || '', g: 'Eigene', src: 'OWN', srcText: o.src || '', unit: o.unit || 'mg', limits,
+    conc: isFinite(o.conc) && o.conc > 0 ? [[o.conc, `${fmt(o.conc)} ${o.unit}/ml`]] : [],
+    rules: [{ when: [], route: o.route || '', items: [it], text: o.note || '' }], notes: [] };
+}
+function allDrugs() { return DRUGS.filter(d => !hiddenIds.includes(d.id)).map(d => edits[d.id] || d).concat(own); }
+function findDrug(id) { return own.find(d => d.id === id) || edits[id] || DRUGS.find(d => d.id === id); }
+function saveAll() { store.set('own', own); store.set('edits', edits); store.set('hidden', hiddenIds); }
+
+/* Editor */
+let ED = null;            // { isOwn, d }
+const edBad = new Set();  // Felder mit ungültiger Zahl
+const KIND = [['perKg', 'pro kg'], ['perKgRange', 'pro kg, von–bis'], ['fixed', 'feste Dosis'], ['fixedRange', 'feste Dosis, von–bis']];
+const UNITS = ['mg', 'µg', 'g', 'ml', 'I.E.', 'mmol', 'J'];
+const IUNITS = ['', 'mg', 'µg', 'g', 'ml', 'I.E.', 'mg/h', 'µg/h', 'µg/min', 'ml/h', 'I.E./h', 'I.E./min'];
+const CK = [['kg', 'Gewicht (kg)'], ['age', 'Alter (Jahre)'], ['ageMonths', 'Alter (Monate)']];
+const COP = [['<', 'unter'], ['<=', 'bis'], ['>', 'über'], ['>=', 'ab']];
+const ALLGROUPS = () => [...GROUPS, 'Eigene'];
+
+function itemToEd(i) {
+  const base = { l: i.l || 'Dosis', max: i.max ?? NaN, unit: i.unit || '', scalar: i.scalar || 'TBW', total: !!i.total, maxNote: i.maxNote || '' };
+  if (i.perKgRange) return { ...base, kind: 'perKgRange', a: i.perKgRange[0], b: i.perKgRange[1] };
+  if (i.fixedRange) return { ...base, kind: 'fixedRange', a: i.fixedRange[0], b: i.fixedRange[1] };
+  if (i.perKg != null) return { ...base, kind: 'perKg', a: i.perKg, b: NaN };
+  return { ...base, kind: 'fixed', a: i.fixed ?? NaN, b: NaN };
+}
+function edToItem(x) {
+  const it = { l: x.l.trim() || 'Dosis' };
+  if (x.kind === 'perKg') it.perKg = x.a;
+  else if (x.kind === 'perKgRange') it.perKgRange = [x.a, x.b];
+  else if (x.kind === 'fixedRange') it.fixedRange = [x.a, x.b];
+  else it.fixed = x.a;
+  if (isFinite(x.max) && x.max > 0) { it.max = x.max; if (x.maxNote) it.maxNote = x.maxNote; }
+  if (x.unit) it.unit = x.unit;
+  if (x.kind.startsWith('perKg') && x.scalar && x.scalar !== 'TBW') it.scalar = x.scalar;
+  if (x.total) it.total = true;
+  return it;
+}
+function openEditor(id) {
+  let d, isOwn;
+  if (id) { d = clone(findDrug(id)); isOwn = d.src === 'OWN'; }
+  else {
+    isOwn = true;
+    d = { id: 'own-' + Date.now(), name: '', ind: '', g: 'Eigene', src: 'OWN', srcText: '', unit: 'mg', limits: [], notes: [],
+      rules: [{ when: [], who: '', route: 'i.v.', text: '', items: [{ l: 'Dosis', perKg: NaN }] }] };
+  }
+  ED = { isOwn, d: { ...d, srcText: d.srcText || '', limits: (d.limits || []).map(l => ({ if: clone(l.if), msg: l.msg || '' })),
+    rules: d.rules.map(r => ({ when: clone(r.when || []), who: r.who || '', route: r.route || '', text: r.text || '', items: (r.items || []).map(itemToEd) })),
+    notesTxt: (d.notes || []).join('\n') } };
+  edBad.clear();
+  if (view !== 'eigene') showView('eigene');
+  renderEditor();
+  $('#ownForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const optHtml = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const nIn = x => (typeof x === 'number' && isFinite(x)) ? String(x).replace('.', ',') : '';
+function condRows(path, conds) {
+  return conds.map((c, i) => `<div class="crow">
+      <select data-p="${path}.${i}.0">${optHtml(CK, c[0])}</select>
+      <select data-p="${path}.${i}.1">${optHtml(COP, c[1])}</select>
+      <input data-p="${path}.${i}.2" data-num inputmode="decimal" value="${nIn(c[2])}" placeholder="Wert">
+      <button type="button" class="x" data-act="del" data-path="${path}" data-i="${i}" aria-label="Bedingung entfernen">✕</button></div>`).join('')
+    + `<button type="button" class="linkbtn" data-act="addCond" data-path="${path}">+ Bedingung</button>`;
+}
+function renderEditor() {
+  const f = $('#ownForm');
+  if (!ED) { f.hidden = true; f.innerHTML = ''; return; }
+  const x = ED.d;
+  const orig = !ED.isOwn ? SRC[x.src] : null;
+  let h = `<h3 style="margin:0 0 8px">${ED.isOwn ? (own.some(o => o.id === x.id) ? 'Eigenen Eintrag bearbeiten' : 'Neues Medikament') : 'Eintrag bearbeiten'}</h3>`;
+  if (orig) h += `<div class="msg info">Originalquelle: ${esc(orig.short)}. Deine Änderung wird nur auf diesem Gerät gespeichert und kann jederzeit zurückgesetzt werden.</div>`;
+  h += `<div class="ed">
+    <label class="field"><span>Name *</span><input data-p="name" value="${esc(x.name)}"></label>
+    <label class="field"><span>Indikation</span><input data-p="ind" value="${esc(x.ind)}"></label>
+    <div class="row">
+      <label class="field"><span>Gruppe</span><select data-p="g">${optHtml(ALLGROUPS().map(g => [g, g]), x.g)}</select></label>
+      <label class="field"><span>Einheit</span><select data-p="unit">${optHtml([...new Set([...UNITS, x.unit])].map(u => [u, u]), x.unit)}</select></label>
+    </div>
+    <div class="field"><span>Keine Anwendung, wenn …</span>`;
+  x.limits.forEach((l, li) => {
+    h += `<div class="eblock">${condRows(`limits.${li}.if`, l.if)}
+      <input data-p="limits.${li}.msg" value="${esc(l.msg)}" placeholder="Begründung (optional)" style="margin-top:6px;width:100%">
+      <button type="button" class="linkbtn danger" data-act="del" data-path="limits" data-i="${li}">Ausschluss entfernen</button></div>`;
+  });
+  h += `<button type="button" class="linkbtn" data-act="addLimit">+ Ausschluss</button></div>`;
+  x.rules.forEach((r, ri) => {
+    h += `<div class="eblock rblock"><div class="ehead">Zeile ${ri + 1}</div>
+      <div class="row">
+        <label class="field"><span>Applikation</span><input data-p="rules.${ri}.route" value="${esc(r.route)}" placeholder="z. B. i.v."></label>
+        <label class="field"><span>Gilt für (Text)</span><input data-p="rules.${ri}.who" value="${esc(r.who)}" placeholder="z. B. Kinder"></label>
+      </div>
+      <div class="field"><span>Nur wenn</span>${condRows(`rules.${ri}.when`, r.when)}</div>`;
+    r.items.forEach((it, ii) => {
+      const p = `rules.${ri}.items.${ii}`;
+      const range = it.kind.endsWith('Range'), perKg = it.kind.startsWith('perKg');
+      h += `<div class="iblock">
+        <div class="row"><label class="field"><span>Bezeichnung</span><input data-p="${p}.l" value="${esc(it.l)}"></label>
+          <label class="field"><span>Art</span><select data-p="${p}.kind" data-re>${optHtml(KIND, it.kind)}</select></label></div>
+        <div class="row">
+          <label class="field"><span>${range ? 'von' : 'Wert'}${perKg ? ' (pro kg)' : ''} *</span><input data-p="${p}.a" data-num inputmode="decimal" value="${nIn(it.a)}"></label>
+          ${range ? `<label class="field"><span>bis</span><input data-p="${p}.b" data-num inputmode="decimal" value="${nIn(it.b)}"></label>` : ''}
+          <label class="field"><span>Einheit</span><select data-p="${p}.unit">${optHtml([...new Set([...IUNITS, it.unit])].map(u => [u, u || `wie oben (${x.unit})`]), it.unit)}</select></label>
+        </div>
+        <div class="row">
+          <label class="field"><span>Höchstdosis</span><input data-p="${p}.max" data-num inputmode="decimal" value="${nIn(it.max)}"></label>
+          ${perKg ? `<label class="field"><span>Gewichtsbezug</span><select data-p="${p}.scalar">${optHtml(Object.entries(SCALAR_NAME), it.scalar)}</select></label>` : ''}
+        </div>
+        <label class="check"><input type="checkbox" data-p="${p}.total"${it.total ? ' checked' : ''}> Ist eine Gesamt-Höchstdosis (keine Einzeldosis)</label>
+        <button type="button" class="linkbtn danger" data-act="del" data-path="rules.${ri}.items" data-i="${ii}">Dosis entfernen</button>
+      </div>`;
+    });
+    h += `<button type="button" class="linkbtn" data-act="addItem" data-path="rules.${ri}.items">+ Dosis</button>
+      <label class="field"><span>Hinweis zur Zeile</span><input data-p="rules.${ri}.text" value="${esc(r.text)}" placeholder="z. B. Wiederholung nach 5 min"></label>
+      <button type="button" class="linkbtn danger" data-act="del" data-path="rules" data-i="${ri}">Zeile entfernen</button></div>`;
+  });
+  h += `<button type="button" class="btn ghost sm" data-act="addRule">+ Zeile (z. B. weitere Altersgruppe oder Applikation)</button>
+    <label class="field" style="margin-top:12px"><span>Hinweise (eine pro Zeile)</span><textarea data-p="notesTxt">${esc(x.notesTxt)}</textarea></label>
+    <label class="field"><span>${ED.isOwn ? 'Quelle * (z. B. SOP-Name und Stand)' : 'Grund oder Quelle deiner Änderung'}</span><input data-p="srcText" value="${esc(x.srcText)}"></label>
+    </div>
+    <div class="err" id="ofErr" hidden></div>
+    <div class="actions"><button class="btn" type="submit">Speichern</button><button class="btn ghost" type="button" data-act="cancel">Abbrechen</button></div>`;
+  f.innerHTML = h;
+  f.hidden = false;
+}
+function getPath(o, path) { return path.split('.').reduce((a, k) => a[k], o); }
+function setPath(o, path, v) { const ks = path.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; }
+function edInput(e) {
+  const el = e.target.closest('[data-p]'); if (!el || !ED) return;
+  const p = el.dataset.p;
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (el.hasAttribute('data-num')) {
+    v = num(el.value);
+    if (el.value.trim() !== '' && !isFinite(v)) edBad.add(p); else edBad.delete(p);
+    el.classList.toggle('bad', edBad.has(p));
+  } else v = el.value;
+  setPath(ED.d, p, v);
+  if (el.hasAttribute('data-re') || p === 'unit') renderEditor();
+}
+function edAction(btn) {
+  const a = btn.dataset.act, x = ED && ED.d;
+  if (a === 'cancel') { ED = null; renderEditor(); return; }
+  if (!x) return;
+  if (a === 'addRule') x.rules.push({ when: [], who: '', route: '', text: '', items: [itemToEd({ l: 'Dosis', perKg: NaN })] });
+  else if (a === 'addLimit') x.limits.push({ if: [['kg', '<', NaN]], msg: '' });
+  else if (a === 'addItem') getPath(x, btn.dataset.path).push(itemToEd({ l: 'Dosis', perKg: NaN }));
+  else if (a === 'addCond') getPath(x, btn.dataset.path).push(['age', '>=', NaN]);
+  else if (a === 'del') { getPath(x, btn.dataset.path).splice(+btn.dataset.i, 1); edBad.clear(); }
+  renderEditor();
+}
+function saveEditor(ev) {
+  ev.preventDefault();
+  if (!ED) return;
+  const x = ED.d, errs = [];
+  if (!x.name.trim()) errs.push('Name fehlt.');
+  if (ED.isOwn && !x.srcText.trim()) errs.push('Bitte eine Quelle angeben.');
+  if (edBad.size) errs.push('Mindestens ein Zahlenfeld enthält keine gültige Zahl (rot markiert).');
+  if (!x.rules.length) errs.push('Mindestens eine Zeile ist nötig.');
+  const condOk = (cs, where) => cs.forEach(c => { if (!isFinite(c[2])) errs.push(`${where}: Bedingung ohne Wert.`); });
+  x.limits.forEach((l, i) => { if (!l.if.length) errs.push(`Ausschluss ${i + 1}: keine Bedingung.`); condOk(l.if, `Ausschluss ${i + 1}`); });
+  x.rules.forEach((r, ri) => {
+    condOk(r.when, `Zeile ${ri + 1}`);
+    if (!r.items.length && !r.text.trim()) errs.push(`Zeile ${ri + 1}: Dosis oder Hinweis nötig.`);
+    r.items.forEach((it, ii) => {
+      if (!(it.a > 0)) errs.push(`Zeile ${ri + 1}, Dosis ${ii + 1}: Wert fehlt.`);
+      if (it.kind.endsWith('Range') && !(it.b > it.a)) errs.push(`Zeile ${ri + 1}, Dosis ${ii + 1}: „bis“ muss größer als „von“ sein.`);
+    });
+  });
+  if (errs.length) { const el = $('#ofErr'); el.hidden = false; el.textContent = errs.join(' '); el.scrollIntoView({ block: 'center' }); return; }
+  const out = { ...x,
+    name: x.name.trim(), ind: x.ind.trim(), srcText: x.srcText.trim(),
+    notes: x.notesTxt.split('\n').map(s => s.trim()).filter(Boolean),
+    limits: x.limits.map(l => ({ if: l.if, msg: l.msg.trim() || `Laut Quelle keine Anwendung (${l.if.map(condText).join(' · ')}).` })),
+    rules: x.rules.map(r => ({ when: r.when, who: r.who.trim(), route: r.route.trim(), text: r.text.trim(), items: r.items.map(edToItem) })) };
+  delete out.notesTxt;
+  if (ED.isOwn) { const i = own.findIndex(o => o.id === out.id); if (i >= 0) own[i] = out; else own.push(out); }
+  else { out.edited = new Date().toLocaleDateString('de-DE'); edits[out.id] = out; }
+  saveAll();
+  ED = null; renderEditor(); renderOwn();
+}
+
+function renderOwn() {
+  const pt = patient();
+  let h = '<div class="ghead">Eigene Medikamente</div>';
+  h += own.length ? own.map(o => cardHtml(o, pt)).join('') : '<div class="msg info">Noch keine eigenen Medikamente.</div>';
+  const ed = Object.values(edits);
+  h += '<div class="ghead">Von dir geänderte Einträge</div>';
+  h += ed.length ? ed.map(d => `<div class="lrow"><div><b>${esc(d.name)}</b><div class="small muted">${esc(d.ind || '')} · geändert am ${esc(d.edited || '')}</div></div>
+      <button class="btn ghost sm" type="button" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn danger sm" type="button" data-restore="${esc(d.id)}">Original</button></div>`).join('')
+    : '<div class="msg info">Keine. Jeden Eintrag kannst du unter „Details“ bearbeiten.</div>';
+  if (hiddenIds.length) {
+    h += '<div class="ghead">Ausgeblendet</div>' + hiddenIds.map(id => { const d = DRUGS.find(x => x.id === id); return d ? `<div class="lrow"><div><b>${esc(d.name)}</b><div class="small muted">${esc(d.ind)}</div></div><button class="btn ghost sm" type="button" data-unhide="${esc(id)}">Einblenden</button></div>` : ''; }).join('');
+  }
+  $('#ownList').innerHTML = h;
+}
+function ownExport() {
+  const blob = new Blob([JSON.stringify({ app: 'PDoc', version: VERSION, own, edits, hidden: hiddenIds, conc: store.get('conc', {}) }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'pdoc-sicherung.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function ownImport(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data || data.app !== 'PDoc' || !Array.isArray(data.own)) throw 0;
+      const nOwn = migrateOwn(data.own), nEd = (data.edits && typeof data.edits === 'object') ? data.edits : {};
+      const okDrug = d => d && typeof d.name === 'string' && Array.isArray(d.rules);
+      if (!nOwn.every(okDrug) || !Object.values(nEd).every(okDrug)) throw 0;
+      if (!confirm(`Sicherung laden (${nOwn.length} eigene, ${Object.keys(nEd).length} geänderte Einträge)? Der bisherige Stand auf diesem Gerät wird ersetzt.`)) return;
+      own = nOwn; edits = nEd; hiddenIds = Array.isArray(data.hidden) ? data.hidden.filter(x => typeof x === 'string') : [];
+      saveAll();
+      if (data.conc && typeof data.conc === 'object') store.set('conc', data.conc);
+      renderOwn();
+    } catch { alert('Die Datei ist keine gültige PDoc-Sicherung.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ───────────── Info ───────────── */
+function renderInfo() {
+  $('#srcList').innerHTML = ['SAA', 'S2K', 'RCUK', 'DIVI', 'AAGBI'].map(k => {
+    const s = SRC[k];
+    return `<div class="src"><b>${esc(s.short)}</b><br>${esc(s.full)}<br><span class="muted small">${esc(s.lic)}</span><br><a href="${esc(s.url)}" target="_blank" rel="noopener">Dokument öffnen</a></div>`;
+  }).join('');
+  $('#version').textContent = `PDoc · Version ${VERSION} · Datenstand: Prüfung vom 30.11.2026`;
+}
+
+/* ───────────── Ansichten ───────────── */
+let view = 'notfall';
+function renderView() {
+  if (view === 'notfall') renderList();
+  else if (view === 'perfusor') pfRender();
+  else if (view === 'gewicht') renderWeight();
+  else if (view === 'eigene') renderOwn();
+}
+function showView(v) {
+  view = v;
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  $('#patient').hidden = v === 'info';
+  renderView();
+  window.scrollTo(0, 0);
+}
+
+/* ───────────── Ereignisse ───────────── */
+function bindNum(id, key) { $(id).addEventListener('input', e => { RAW[key] = e.target.value; P[key] = num(e.target.value); update(); }); }
+bindNum('#kg', 'kg'); bindNum('#ageY', 'ageY'); bindNum('#ageM', 'ageM'); bindNum('#height', 'height');
+$('#ageMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  P.ageMode = b.dataset.v; setSeg($('#ageMode'), P.ageMode);
+  $('#ageExact').hidden = P.ageMode === 'adult';
+  update();
+});
+$('#sex').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  P.sex = P.sex === b.dataset.v ? null : b.dataset.v;
+  setSeg($('#sex'), P.sex); update();
+});
+$('#reset').addEventListener('click', () => {
+  Object.assign(P, { kg: NaN, ageMode: 'exact', ageY: NaN, ageM: NaN, height: NaN, sex: null });
+  Object.keys(RAW).forEach(k => RAW[k] = '');
+  ['#kg', '#ageY', '#ageM', '#height'].forEach(s => $(s).value = '');
+  setSeg($('#ageMode'), 'exact'); setSeg($('#sex'), null); $('#ageExact').hidden = false;
+  update(); $('#kg').focus();
+});
+$('#pchip').addEventListener('click', () => { if (view === 'info') showView('notfall'); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('#kg').focus(), 250); });
+$('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
+$('#groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; renderGroups(); renderList(); });
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
+
+// Details auf-/zuklappen merken, Konzentration wählen, eigene bearbeiten
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!(d instanceof HTMLDetailsElement)) return;
+  const id = d.closest('.card')?.dataset.id; if (!id) return;
+  if (d.open) openDetails.add(id); else openDetails.delete(id);
+}, true);
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-conc]');
+  if (!s) return;
+  const id = s.dataset.conc, m = store.get('conc', {});
+  if (s.value === 'custom') { const box = document.querySelector(`[data-cbox="${CSS.escape(id)}"]`); if (box) { box.hidden = false; box.querySelector('input').focus(); } delete m[id]; store.set('conc', m); return; }
+  if (s.value === '') delete m[id]; else m[id] = +s.value;
+  store.set('conc', m); renderView();
+});
+document.addEventListener('focusout', e => {
+  const i = e.target.closest('[data-cv]'); if (!i) return;
+  const v = num(i.value), m = store.get('conc', {});
+  if (isFinite(v) && v > 0) m[i.dataset.cv] = v; else delete m[i.dataset.cv];
+  store.set('conc', m); renderView();
+});
+document.addEventListener('click', e => {
+  const act = e.target.closest('#ownForm [data-act]');
+  if (act) { edAction(act); return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { openEditor(ed.dataset.edit); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { const o = own.find(x => x.id === del.dataset.del); if (o && confirm(`„${o.name}“ löschen?`)) { own = own.filter(x => x !== o); saveAll(); renderGroups(); renderView(); } return; }
+  const rs = e.target.closest('[data-restore]');
+  if (rs) { const d = edits[rs.dataset.restore]; if (d && confirm(`Deine Änderungen an „${d.name}“ verwerfen und die Originalwerte wiederherstellen?`)) { delete edits[rs.dataset.restore]; saveAll(); renderView(); } return; }
+  const hd = e.target.closest('[data-hide]');
+  if (hd) { const d = findDrug(hd.dataset.hide); if (d && confirm(`„${d.name}“ (${d.ind}) ausblenden? Unter „Eigene“ kannst du es wieder einblenden.`)) { hiddenIds.push(hd.dataset.hide); saveAll(); renderView(); } return; }
+  const uh = e.target.closest('[data-unhide]');
+  if (uh) { hiddenIds = hiddenIds.filter(x => x !== uh.dataset.unhide); saveAll(); renderOwn(); return; }
+});
+$('#ownForm').addEventListener('input', edInput);
+$('#ownForm').addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) edInput(e); });
+$('#ownAdd').addEventListener('click', () => openEditor(null));
+$('#ownForm').addEventListener('submit', saveEditor);
+$('#ownExport').addEventListener('click', ownExport);
+$('#ownImport').addEventListener('change', e => { const f = e.target.files[0]; if (f) ownImport(f); e.target.value = ''; });
+
+// Perfusor
+$('#pfDrug').addEventListener('change', pfDrugChanged);
+$('#pfConc').addEventListener('change', pfRender);
+$('#pfCustomV').addEventListener('input', pfRender);
+$('#pfCustomU').addEventListener('change', () => { pfUnits(); pfRender(); });
+$('#pfUnit').addEventListener('change', pfRender);
+$('#pfScalar').addEventListener('change', pfRender);
+$('#pfDose').addEventListener('input', pfRender);
+$('#pfRate').addEventListener('input', pfRender);
+$('#pfMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PF.mode = b.dataset.v; setSeg($('#pfMode'), PF.mode); pfRender(); });
+
+// Formel für ideales KG
+setSeg($('#ibwF'), ibwFormula);
+$('#ibwF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ibwFormula = b.dataset.v; store.set('ibw', ibwFormula); setSeg($('#ibwF'), ibwFormula); update(); });
+
+/* ───────────── Start ───────────── */
+renderGroups(); pfInit(); renderInfo(); update();
+if (!store.get('ack', false)) { const d = $('#ack'); d.showModal(); $('#ackOk').addEventListener('click', () => { store.set('ack', true); d.close(); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
