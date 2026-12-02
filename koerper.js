@@ -1,46 +1,69 @@
 // PDoc · Körper: 3D-Explosionsmodell des Menschen.
 // Modell: BodyParts3D, © The Database Center for Life Science, Lizenz CC BY-SA 2.1 JP
-// (für die App vereinfacht und mit deutschen und lateinischen Namen versehen).
+// (für die App vereinfacht, um Lungenlappen und Rückenmark ergänzt, mit klinischen, deutschen und lateinischen Namen).
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
 
 const GROUPS = [
-  // id, Name, Farbe, Spalte beim Zerlegen, Streuung innerhalb der Spalte
+  // id, Name, Farbe, Schicht beim Zerlegen, Streuung innerhalb der Schicht
   ['haut', 'Haut', '#e3b496', 0, 0],
-  ['muskeln', 'Muskeln', '#c2524b', 1, .26],
-  ['baender', 'Sehnen & Bänder', '#d9cfa6', 1, .26],
-  ['knochen', 'Knochen & Zähne', '#ece5d6', 2, .3],
-  ['knorpel', 'Knorpel & Bandscheiben', '#8fd0df', 2, .3],
-  ['arterien', 'Arterien', '#e23b3b', 3, .16],
-  ['venen', 'Venen', '#4573e6', 3, .16],
-  ['nerven', 'Nerven', '#f3d23c', 4, .25],
-  ['gehirn', 'Gehirn & Rückenmark', '#eaa5b6', 4, .7],
-  ['sinne', 'Auge & Tränenwege', '#86d6c6', 4, .7],
-  ['herz', 'Herz', '#c4343f', 5, .9],
-  ['lunge', 'Atemwege', '#9cc5f2', 5, .65],
-  ['verdauung', 'Verdauung', '#cf9a58', 5, .7],
-  ['urogenital', 'Harn- & Geschlechtsorgane', '#d9a44c', 5, .7],
-  ['druesen', 'Drüsen & Milz', '#9e7fd0', 5, .7],
+  ['muskeln', 'Muskeln', '#c2524b', 1, .22],
+  ['baender', 'Sehnen & Bänder', '#d9cfa6', 1, .22],
+  ['knochen', 'Knochen & Zähne', '#ece5d6', 2, .26],
+  ['knorpel', 'Knorpel & Bandscheiben', '#8fd0df', 2, .26],
+  ['arterien', 'Arterien', '#e23b3b', 3, .14],
+  ['venen', 'Venen', '#4573e6', 3, .14],
+  ['gehirn', 'Gehirn & Rückenmark', '#eaa5b6', 4, .5],
+  ['nerven', 'Hirnnerven', '#f3d23c', 4, .5],
+  ['sinne', 'Auge & Tränenwege', '#86d6c6', 4, .5],
+  ['herz', 'Herz', '#c4343f', 5, .7],
+  ['lunge', 'Lunge', '#e6a3ae', 5, .5],
+  ['atemwege', 'Atemwege', '#9cc5f2', 5, .5],
+  ['verdauung', 'Verdauung', '#cf9a58', 5, .55],
+  ['urogenital', 'Harn- & Geschlechtsorgane', '#d9a44c', 5, .55],
+  ['druesen', 'Drüsen & Milz', '#9e7fd0', 5, .55],
 ];
+const LAYERS = ['Haut', 'Muskeln', 'Skelett', 'Gefäße', 'Nervensystem', 'Organe'];
+// Organe in eigenen Farben, damit man sie auseinanderhält (sonst Farbe der Gruppe)
+const ORGAN_COLORS = [
+  [/hepatovenous segment|caudate lobe of liver/, '#9a4436'], [/gallbladder|cystic duct|hepatic duct|biliary|duct of caudate/, '#5aa36a'],
+  [/^stomach$/, '#d98a7e'], [/esophagus/, '#cf8574'], [/pancrea/, '#e7c779'], [/duodenum/, '#e0a35e'], [/jejunum|ileum|ileocecal/, '#e3ad72'],
+  [/colon|appendix|rectum|taenia|cecum/, '#c98f55'], [/mesentery|mesocolon|mesoappendix/, '#e8d3a6'], [/tongue/, '#d77a7a'], [/gingiva/, '#e59a9a'],
+  [/kidney/, '#a5463c'], [/ureter|urinary bladder|urethra/, '#e3b65c'], [/testis|epididymis/, '#c99ab3'], [/prostate|seminal|deferent/, '#c48aa0'],
+  [/spleen/, '#7c3550'], [/adrenal/, '#e4a23a'], [/thymus/, '#b6a0d6'], [/trachea|bronch/, '#a9cdf3'], [/epiglottis/, '#8fd0df'],
+];
+const partColor = p => { for (const [re, c] of ORGAN_COLORS) if (re.test(p.e)) return c; return grp(p.g).color; };
 const G = Object.fromEntries(GROUPS.map(([id, name, color, col, spread]) => [id, { id, name, color, col, spread }]));
 const grp = id => G[id] || G.knochen;
-const SPACING = 760;           // Abstand der Schichten in mm
-const ROW_H = 2600;            // Abstand der Reihen auf schmalen Bildschirmen
+const RECON = { lunge: 'Form aus Bronchialbaum und Lungengefäßen rekonstruiert (im Datensatz nicht als Oberfläche enthalten).',
+  'spinal cord': 'Verlauf aus dem Wirbelkanal rekonstruiert (im Datensatz nicht enthalten), Maße nach Lehrbuch.' };
+const SPACING = 700;           // Abstand der Schichten in mm
+const ROW_H = 2250;            // Abstand der Reihen auf schmalen Bildschirmen
 const KEY = 'pdoc.body';
 
 let root, ui = {}, renderer, scene, camera, controls, raycaster;
 let parts = [], meshes = [], mats = {}, ghostMats = {}, selMat, ghost = false;
-let state = { on: Object.fromEntries(GROUPS.map(g => [g[0], true])), t: 0, style: 'farbe', labels: true };
-let hidden = new Set(), isolate = null, selected = -1, bodyCY = 850;
+const defOn = Object.fromEntries(GROUPS.map(g => [g[0], true]));
+let state = { on: { ...defOn }, t: 0, style: 'farbe', labels: true };
+let hidden = new Set(), isolate = null, selected = -1, focusCol = null;
 let dirty = true, running = false, autoFit = true, lastMove = 0, labelsShown = false;
+let fitMode = { type: 'all' };
 const fit = { target: new THREE.Vector3(), dist: 2500 };
+const colBox = {};             // Bildschirm-unabhängige Box je Schicht (für Beschriftung und Fokus)
 
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); state.t = 0; } catch (e) {}
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || '{}');
+  if (s.style) state.style = s.style;
+  if (typeof s.labels === 'boolean') state.labels = s.labels;
+  if (s.on) for (const g of GROUPS) if (typeof s.on[g[0]] === 'boolean') state.on[g[0]] = s.on[g[0]];
+} catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: state.on, style: state.style, labels: state.labels })); } catch (e) {} };
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sideTxt = s => s === 'l' ? 'links' : s === 'r' ? 'rechts' : '';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// zweite Zeile: deutscher Name, wenn der klinische Name anders lautet, sonst Latein
+const sub = p => norm(p.d) !== norm(p.k) ? p.d : p.l !== p.k ? p.l : '';
 
 /* ───────── Darstellung ───────── */
 const VERT = `
@@ -57,15 +80,16 @@ void main(){
   vec3 cyan = vec3(0.50, 0.84, 1.0);
   if (uMode < 0.5) {
     vec3 l1 = normalize(vec3(0.35, 0.75, 0.6)); vec3 l2 = normalize(vec3(-0.6, -0.2, 0.4));
-    float d = 0.42 + 0.55 * max(dot(n, l1), 0.0) + 0.18 * max(dot(n, l2), 0.0);
-    vec3 h = normalize(l1 + v); float sp = pow(max(dot(n, h), 0.0), 40.0) * 0.18;
-    vec3 c = uColor * d + sp + cyan * rim * 0.32;
-    c = mix(c, vec3(0.3, 0.9, 1.0), uSel * 0.22) + uSel * (rim * 0.9 + 0.06) * vec3(0.4, 0.9, 1.0);
+    float hemi = 0.5 + 0.5 * n.y;
+    float d = 0.34 + 0.12 * hemi + 0.52 * max(dot(n, l1), 0.0) + 0.16 * max(dot(n, l2), 0.0);
+    vec3 h = normalize(l1 + v); float sp = pow(max(dot(n, h), 0.0), 40.0) * 0.16;
+    vec3 c = uColor * d + sp + cyan * rim * 0.28;
+    c = mix(c, vec3(0.3, 0.9, 1.0), uSel * 0.18) + uSel * (rim * 0.9 + 0.05) * vec3(0.4, 0.9, 1.0);
     gl_FragColor = vec4(c, 1.0);
   } else {
-    vec3 c = mix(cyan, uColor, 0.22);
-    float a = 0.035 + 0.8 * rim;
-    c = mix(c, vec3(1.0), uSel * 0.5); a = mix(a, 0.25 + rim, uSel);
+    vec3 c = mix(cyan, uColor, 0.25) * 0.85;
+    float a = 0.014 + 0.5 * pow(rim, 1.4);
+    c = mix(c, vec3(1.0), uSel * 0.5); a = mix(a, 0.3 + rim, uSel);
     gl_FragColor = vec4(c, a * uAlpha);
   }
 }`;
@@ -81,8 +105,8 @@ function applyStyle() {
   }
   root.classList.toggle('xray', x);
   if (x && ghost) { ghost = false; applyMaterials(); }
-  ui.style.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.style)));
-  dirty = true;
+  ui.styleBtn.setAttribute('aria-pressed', String(x));
+  dirty = true; labelsShown = false;
 }
 
 /* ───────── Laden ───────── */
@@ -91,14 +115,12 @@ async function load() {
     fetch('koerper.json').then(r => { if (!r.ok) throw new Error('koerper.json'); return r.json(); }),
     fetchProgress('koerper.bin'),
   ]);
+  // Hinweis zeigen, bevor das (synchrone) Aufbauen der Teile beginnt
+  ui.load.querySelector('span').textContent = 'Modell wird aufgebaut …';
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   const q = new Uint16Array(buf, 0, meta.posBytes / 2);
   const ix = new Uint16Array(buf, meta.posBytes);
   const [mx, my, mz] = meta.min, [sx, sy, sz] = meta.scale;
-  for (const g of GROUPS) {
-    mats[g[0]] = makeMat(g[2]);
-    const gm = ghostMats[g[0]] = makeMat(g[2]);
-    gm.uniforms.uMode.value = 1; gm.uniforms.uAlpha.value = .16; gm.transparent = true; gm.depthWrite = false; gm.blending = THREE.AdditiveBlending;
-  }
   selMat = makeMat('#ffffff', true);
   meta.parts.forEach((p, i) => {
     const [vo, vn] = p.v, [io, inum] = p.i;
@@ -108,18 +130,24 @@ async function load() {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(new THREE.BufferAttribute(ix.slice(io, io + inum), 1));
     geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-    const mesh = new THREE.Mesh(geo, (mats[p.g] || mats.knochen));
+    const col = partColor(p);
+    if (!mats[col]) {
+      mats[col] = makeMat(col);
+      const gm = ghostMats[col] = makeMat(col);
+      gm.uniforms.uMode.value = 1; gm.uniforms.uAlpha.value = .11; gm.transparent = true; gm.depthWrite = false; gm.blending = THREE.AdditiveBlending;
+    }
+    const mesh = new THREE.Mesh(geo, mats[col]);
     mesh.userData.i = i;
-    mesh.frustumCulled = true;
     scene.add(mesh);
     meshes.push(mesh);
-    parts.push({ ...p, c: new THREE.Vector3(...p.c), off: new THREE.Vector3(), key: norm(p.d + ' ' + p.l + ' ' + p.e) });
+    const k = p.k || p.d;
+    parts.push({ ...p, k, color: col, c: new THREE.Vector3(...p.c), n: new THREE.Vector3(...(p.n || p.c)), off: new THREE.Vector3(), col: grp(p.g).col,
+      key: norm(k + ' ' + p.d + ' ' + p.l + ' ' + p.e), kk: norm(k), dk: norm(p.d) });
   });
-  // Mittelpunkt jeder Spalte für das Auseinanderziehen innerhalb der Schicht
+  // Mittelpunkt jeder Schicht für das Auseinanderziehen innerhalb der Schicht
   const sums = {};
-  parts.forEach(p => { const c = grp(p.g).col; (sums[c] ||= { v: new THREE.Vector3(), n: 0 }); sums[c].v.add(p.c); sums[c].n++; });
-  parts.forEach(p => { const s = sums[grp(p.g).col]; p.colCenter = s.v.clone().divideScalar(s.n); });
-  const sk = parts.find(p => p.e === 'skin'); if (sk) bodyCY = sk.c.y;
+  parts.forEach(p => { (sums[p.col] ||= { v: new THREE.Vector3(), n: 0 }); sums[p.col].v.add(p.c); sums[p.col].n++; });
+  parts.forEach(p => { const s = sums[p.col]; p.colCenter = s.v.clone().divideScalar(s.n); });
 }
 async function fetchProgress(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url);
@@ -133,43 +161,72 @@ async function fetchProgress(url) {
 
 /* ───────── Sichtbarkeit und Zerlegen ───────── */
 const visible = i => state.on[parts[i].g] && !hidden.has(i) && (!isolate || isolate.has(i));
+const activeCols = () => [...new Set(parts.filter((p, i) => visible(i)).map(p => p.col))].sort((a, b) => a - b);
+const exploded = () => state.t > .3 && activeCols().length > 1;
 function layout() {
-  const cols = [...new Set(GROUPS.filter(g => state.on[g[0]]).map(g => g[3]))].sort((a, b) => a - b);
-  const u = smooth(0, .62, state.t), w = smooth(.5, 1, state.t);
+  const cols = activeCols(), n = cols.length;
+  const w = smooth(.66, 1, state.t);
   // Schmaler Bildschirm (Hochformat): Schichten in zwei Reihen statt in einer
-  const rows = camera.aspect < .8 && cols.length > 3 ? 2 : 1, per = Math.ceil(cols.length / rows);
+  const rows = camera.aspect < .8 && n > 3 ? 2 : 1, per = Math.ceil(n / rows);
+  const sx = SPACING * (1 + .55 * w), sy = ROW_H * (1 + .12 * w);
+  const target = {};
+  cols.forEach((c, ci) => {
+    const row = Math.floor(ci / per), k = ci % per, inRow = row < rows - 1 ? per : n - per * (rows - 1);
+    // Schichten gleiten nacheinander heraus: erst die Haut, dann die Muskeln …
+    const u = smooth(ci * .065, ci * .065 + .36, state.t);
+    target[c] = new THREE.Vector3((k - (inRow - 1) / 2) * sx * u, -(row - (rows - 1) / 2) * sy * u, 0);
+  });
+  const tmp = new THREE.Vector3();
   meshes.forEach((m, i) => {
     const p = parts[i], g = grp(p.g);
     m.visible = visible(i);
-    const ci = cols.indexOf(g.col);
-    if (ci < 0) p.off.set(0, 0, 0);
-    else {
-      const row = Math.floor(ci / per), c = ci % per, inRow = row < rows - 1 ? per : cols.length - per * (rows - 1);
-      p.off.set((c - (inRow - 1) / 2) * SPACING * u, (-(row - (rows - 1) / 2) * ROW_H + (bodyCY - p.colCenter.y) * .8) * u, 0);
-    }
-    if (w > 0 && g.spread) p.off.addScaledVector(new THREE.Vector3().subVectors(p.c, p.colCenter), g.spread * w);
+    p.off.copy(target[p.col] || tmp.set(0, 0, 0));
+    if (w > 0 && g.spread) p.off.addScaledVector(tmp.subVectors(p.c, p.colCenter), g.spread * w);
     m.position.copy(p.off);
   });
+  // Boxen je Schicht
+  for (const c in colBox) delete colBox[c];
+  const bb = new THREE.Box3();
+  meshes.forEach((m, i) => {
+    if (!m.visible) return;
+    const c = parts[i].col; bb.copy(m.geometry.boundingBox).translate(parts[i].off);
+    (colBox[c] ||= new THREE.Box3()).union(bb);
+  });
+  if (focusCol != null && !colBox[focusCol]) setFocusCol(null, true);
   dirty = true;
 }
-function computeFit(only) {
+function computeFit() {
   const box = new THREE.Box3(), bb = new THREE.Box3();
+  const only = fitMode.type === 'part' ? fitMode.v : null, col = fitMode.type === 'col' ? fitMode.v : null;
   meshes.forEach((m, i) => {
-    if (!m.visible || (only != null && i !== only)) return;
+    if (!m.visible || (only != null && i !== only) || (col != null && parts[i].col !== col)) return;
     bb.copy(m.geometry.boundingBox).translate(parts[i].off); box.union(bb);
   });
   if (box.isEmpty()) return;
   const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const r = root.getBoundingClientRect();
-  const topUi = ui.top.offsetHeight + 8, botUi = ui.bottom.offsetHeight + 96 + (ui.info.hidden ? 0 : ui.info.offsetHeight + 10);
-  const usable = Math.max(.35, (r.height - topUi - botUi) / r.height);
+  const { top, bottom } = safeArea(r.height);
+  const usable = Math.max(.3, (bottom - top) / r.height);
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const dist = Math.max(size.y / 2 / (t * usable), size.x / 2 / (t * camera.aspect * .94)) * 1.14 + size.z * .3;
+  // Ausdehnung quer zur Blickrichtung (beim Drehen ändert sich, was „breit“ ist)
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const wx = Math.abs(right.x) * size.x + Math.abs(right.z) * size.z, depth = Math.abs(right.z) * size.x + Math.abs(right.x) * size.z;
+  let dist = Math.max(size.y / 2 / (t * usable), wx / 2 / (t * camera.aspect * .92)) * 1.08 + depth * .5;
+  if (only != null) dist = Math.max(dist * 1.6, 380);
   // Bildmitte so verschieben, dass das Modell zwischen den Bedienelementen sitzt
-  const shift = (botUi - topUi) / 2 / r.height * 2 * t * dist;
+  const shift = ((r.height - bottom) - top) / 2 / r.height * 2 * t * dist;
   fit.target.copy(c).add(new THREE.Vector3(0, -shift, 0).applyQuaternion(camera.quaternion));
   fit.dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, dist));
 }
+// Freier Bereich zwischen den Bedienelementen (in Pixeln ab Oberkante der Ansicht)
+function safeArea(H) {
+  const rt = root.getBoundingClientRect();
+  const top = ui.top.getBoundingClientRect().bottom - rt.top + 6;
+  let bottom = ui.bottom.getBoundingClientRect().top - rt.top - 8;
+  if (!ui.info.hidden) bottom = Math.min(bottom, ui.info.getBoundingClientRect().top - rt.top - 8);
+  return { top, bottom: Math.max(top + 80, Math.min(H, bottom)) };
+}
+function refit() { computeFit(); autoFit = true; }
 
 /* ───────── Rendern ───────── */
 function resize() {
@@ -187,7 +244,7 @@ function loop(now) {
   const dt = Math.min(.25, lastT ? (now - lastT) / 1000 : .016); lastT = now;
   let moved = controls.update();
   if (autoFit) {
-    const k = 1 - Math.exp(-dt * 9);
+    const k = 1 - Math.exp(-dt * 8);
     const d = camera.position.distanceTo(controls.target);
     const dir = camera.position.clone().sub(controls.target).normalize();
     controls.target.lerp(fit.target, k);
@@ -198,166 +255,286 @@ function loop(now) {
   }
   if (moved) { dirty = true; lastMove = now; hideLabels(); }
   if (dirty) { renderer.render(scene, camera); dirty = false; }
-  if (state.labels && !labelsShown && now - lastMove > 160) updateLabels();
+  if (!labelsShown && now - lastMove > 140) updateLabels();
 }
 
 /* ───────── Beschriftungen ───────── */
-function hideLabels() { if (labelsShown) { ui.labels.classList.remove('on'); labelsShown = false; } }
+function hideLabels() { ui.labels.classList.remove('on'); labelsShown = false; }
+const tanHalf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+function project(v, W, H) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, z: p.z, ndc: new THREE.Vector2(p.x, p.y) }; }
+// Übersicht (zerlegt, weit weg): Namen der Schichten statt einzelner Teile
+function overview(H, usableH) {
+  if (focusCol != null || (ghost && selected >= 0) || !exploded()) return false;
+  const pxPerMm = H / (2 * camera.position.distanceTo(controls.target) * tanHalf());
+  return 1650 * pxPerMm < usableH * .8;
+}
 function updateLabels() {
   labelsShown = true;
   const r = root.getBoundingClientRect(), W = r.width, H = r.height;
-  const top = ui.top.offsetHeight + 14, bottom = H - ui.bottom.offsetHeight - 96;
+  if (!W || !parts.length) return;
+  const { top, bottom } = safeArea(H);
+  const ov = overview(H, bottom - top);
+  ui.root.classList.toggle('ov', ov);
+  if (!state.labels) { ui.labels.innerHTML = ''; return; }
+  if (ov) return layerCaptions(W, H, top, bottom);
   const cand = [];
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const v = new THREE.Vector3();
+  const k0 = H / 2 / tanHalf();
   let minX = W, maxX = 0;
+  const v = new THREE.Vector3();
   meshes.forEach((m, i) => {
     if (!m.visible || (ghost && i !== selected)) return;
     const p = parts[i];
+    if (focusCol != null && p.col !== focusCol && i !== selected) return;
     v.copy(p.c).add(p.off);
     const dist = v.distanceTo(camera.position);
-    v.project(camera);
-    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
-    const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
-    const k = H / 2 / (dist * t);
-    minX = Math.min(minX, x - p.r * k * .6); maxX = Math.max(maxX, x + p.r * k * .6);
-    if (y < top || y > bottom || x < 4 || x > W - 4) return;
+    const s = project(v, W, H);
+    if (s.z > 1 || s.x < -W * .1 || s.x > W * 1.1 || s.y < -H * .1 || s.y > H * 1.1) return;
+    const k = k0 / dist;
+    minX = Math.min(minX, s.x - p.r * k * .5); maxX = Math.max(maxX, s.x + p.r * k * .5);
     const size = Math.sqrt(p.a || 1) * k;            // Größe auf dem Bildschirm (aus der Oberfläche)
-    if (size < 9) return;
-    cand.push({ i, x, y, size, col: grp(p.g).col, ndc: new THREE.Vector2(v.x, v.y) });
+    if (size < 10 && i !== selected) return;
+    cand.push({ i, size });
   });
   cand.sort((a, b) => b.size - a.size);
   const xray = state.style === 'blau' || (ghost && selected >= 0);
-  const maxN = Math.max(4, Math.min(W < 500 ? 10 : 16, Math.floor((bottom - top) / 40) * 2));
+  scene.updateMatrixWorld(); camera.updateMatrixWorld();
+  const maxN = Math.max(3, Math.min(W < 500 ? 8 : 14, Math.floor((bottom - top) / 44) * 2));
   const vis = meshes.filter(m => m.visible);
-  const ok = c => {
-    if (xray) return true;
-    raycaster.setFromCamera(c.ndc, camera);
-    const hit = raycaster.intersectObjects(vis, false)[0];
-    return hit && hit.object.userData.i === c.i;
+  // Ankerpunkt: sichtbare Stelle des Teils (Strahl vom Auge), sonst kein Name
+  const anchor = c => {
+    const p = parts[c.i];
+    for (const base of [p.n, p.c]) {
+      const s = project(v.copy(base).add(p.off), W, H);
+      if (s.y < top + 4 || s.y > bottom - 4 || s.x < 6 || s.x > W - 6 || s.z > 1) continue;
+      if (xray) return s;
+      raycaster.setFromCamera(s.ndc, camera);
+      const hit = raycaster.intersectObjects(vis, false)[0];
+      if (hit && hit.object.userData.i === c.i) return project(hit.point, W, H);
+    }
+    return null;
   };
-  const pick = [], tried = new Set();
+  const pick = [];
+  let tries = 0;
   const tryAdd = c => {
-    if (tried.has(c.i) || pick.length >= maxN) return false;
-    tried.add(c.i);
-    if (pick.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 30)) return false;
-    if (!ok(c)) return false;
-    pick.push(c); return true;
+    if (pick.length >= maxN || pick.some(p => p.i === c.i) || tries > 90) return false;
+    tries++;
+    const a = anchor(c); if (!a) return false;
+    if (pick.some(p => Math.hypot(p.x - a.x, p.y - a.y) < 26)) return false;
+    pick.push({ ...c, x: a.x, y: a.y }); return true;
   };
-  // Erst das größte sichtbare Teil jeder Schicht, dann nach Größe auffüllen
-  const cols = [...new Set(cand.map(c => c.col))];
-  for (const col of cols) for (const c of cand.filter(c => c.col === col).slice(0, 6)) if (tryAdd(c)) break;
-  for (const c of cand.slice(0, 120)) tryAdd(c);
-  if (selected >= 0 && meshes[selected].visible && !pick.some(p => p.i === selected)) {
-    const c = cand.find(c => c.i === selected); if (c) { if (pick.length >= maxN) pick.pop(); pick.push(c); }
-  }
-  const maxW = Math.min(W * .4, 190);
-  const Lx = Math.max(minX - 12, maxW + 8), Rx = Math.min(maxX + 12, W - maxW - 8);
-  const sides = { L: pick.filter(p => p.x < (Lx + Rx) / 2), R: pick.filter(p => p.x >= (Lx + Rx) / 2) };
+  if (selected >= 0 && meshes[selected].visible) { const c = cand.find(c => c.i === selected); if (c) tryAdd(c); }
+  // Erst das größte sichtbare Teil jeder Gruppe, dann nach Größe auffüllen
+  const seen = new Set();
+  for (const c of cand) { const g = parts[c.i].g; if (seen.has(g)) continue; if (tryAdd(c)) seen.add(g); if (seen.size > 5) break; }
+  for (const c of cand) { if (pick.length >= maxN || tries > 90) break; tryAdd(c); }
+  if (!pick.length) { ui.labels.innerHTML = ''; return; }
+  const maxW = Math.min(W * .42, 210);
+  const mid = (Math.max(0, minX) + Math.min(W, maxX)) / 2;
+  const Lx = Math.max(Math.min(minX - 10, mid - 40), maxW + 8), Rx = Math.min(Math.max(maxX + 10, mid + 40), W - maxW - 8);
+  const sides = { L: pick.filter(p => p.x < mid), R: pick.filter(p => p.x >= mid) };
+  // Seiten ausgleichen, falls alles auf einer Seite landet
+  while (sides.L.length > sides.R.length + 2) { sides.L.sort((a, b) => b.x - a.x); sides.R.push(sides.L.shift()); }
+  while (sides.R.length > sides.L.length + 2) { sides.R.sort((a, b) => a.x - b.x); sides.L.push(sides.R.shift()); }
   ui.labels.innerHTML = '<svg></svg>' + ['L', 'R'].map(s => sides[s].map(p => {
-    const P = parts[p.i];
-    return `<button class="kl ${s}${p.i === selected ? ' sel' : ''}" data-i="${p.i}" style="${s === 'L' ? 'right:' + (W - Lx) : 'left:' + Rx}px;max-width:${maxW}px"><b>${esc(P.d)}</b><span>${esc(P.l)}${P.s ? ' · ' + sideTxt(P.s) : ''}</span></button>`;
+    const P = parts[p.i], s2 = sub(P);
+    return `<button class="kl ${s}${p.i === selected ? ' sel' : ''}" type="button" data-i="${p.i}" style="${s === 'L' ? 'right:' + (W - Lx) : 'left:' + Rx}px;max-width:${maxW}px"><b>${esc(P.k)}${P.s ? ` <em>${P.s === 'l' ? 'li.' : 're.'}</em>` : ''}</b>${s2 ? `<span>${esc(s2)}</span>` : ''}</button>`;
   }).join('')).join('');
   const els = [...ui.labels.querySelectorAll('.kl')];
   const all = [...sides.L, ...sides.R];
   all.forEach((p, k) => { p.el = els[k]; p.h = els[k].offsetHeight; });
   const lines = [];
   for (const s of ['L', 'R']) {
-    // Nur so viele Namen, wie zwischen die Bedienelemente passen – die kleinsten Teile fallen weg
     let arr = sides[s];
-    const fits = () => arr.reduce((h, p) => h + p.h + 5, 0) <= bottom - top;
-    while (arr.length && !fits()) { const k = arr.reduce((m, p, j) => p.i !== selected && p.size < arr[m].size ? j : m, arr.findIndex(p => p.i !== selected)); if (k < 0) break; arr[k].el.remove(); arr.splice(k, 1); }
+    // Nur so viele Namen, wie zwischen die Bedienelemente passen – die kleinsten Teile fallen weg
+    const fits = () => arr.reduce((h, p) => h + p.h + 6, 0) <= bottom - top;
+    while (arr.length && !fits()) { const k = arr.reduce((m, p, j) => p.i !== selected && (m < 0 || p.size < arr[m].size) ? j : m, -1); if (k < 0) break; arr[k].el.remove(); arr.splice(k, 1); }
     arr = arr.sort((a, b) => a.y - b.y);
     let prev = top;
-    arr.forEach(p => { p.ly = Math.max(p.y - p.h / 2, prev); prev = p.ly + p.h + 5; });
-    let over = prev - 5 - bottom;
+    arr.forEach(p => { p.ly = Math.max(p.y - p.h / 2, prev); prev = p.ly + p.h + 6; });
+    let over = prev - 6 - bottom;
     for (let k = arr.length - 1; k >= 0 && over > 0; k--) {
       arr[k].ly -= over;
-      over = k > 0 ? arr[k - 1].ly + arr[k - 1].h + 5 - arr[k].ly : 0;
+      over = k > 0 ? arr[k - 1].ly + arr[k - 1].h + 6 - arr[k].ly : 0;
     }
     arr.forEach(p => {
       p.el.style.top = p.ly + 'px';
-      const ly = p.ly + p.h / 2, ex = s === 'L' ? Lx : Rx;
-      lines.push(`<polyline points="${ex},${ly} ${ex + (s === 'L' ? 8 : -8)},${ly} ${p.x},${p.y}"/><circle cx="${p.x}" cy="${p.y}" r="2.6"/>`);
+      const ly = p.ly + p.h / 2, ex = s === 'L' ? Lx : Rx, bx = ex + (s === 'L' ? 10 : -10);
+      lines.push(`<path d="M${ex} ${ly}H${bx}L${p.x} ${p.y}"${p.i === selected ? ' class="sel"' : ''}/><circle cx="${p.x}" cy="${p.y}" r="2.8"${p.i === selected ? ' class="sel"' : ''}/>`);
     });
   }
   ui.labels.querySelector('svg').outerHTML = `<svg width="${W}" height="${H}">${lines.join('')}</svg>`;
+  requestAnimationFrame(() => ui.labels.classList.add('on'));
+}
+function layerCaptions(W, H, top, bottom) {
+  const out = [];
+  if (state.t < .72) { ui.labels.innerHTML = ''; return; }   // erst, wenn alle Schichten angekommen sind
+  for (const c of Object.keys(colBox).map(Number).sort((a, b) => a - b)) {
+    const b = colBox[c], ctr = b.getCenter(new THREE.Vector3());
+    const lo = project(new THREE.Vector3(ctr.x, b.min.y, ctr.z), W, H), hi = project(new THREE.Vector3(ctr.x, b.max.y, ctr.z), W, H);
+    // unter den Füßen der Figur
+    let y = lo.y + 8, cls = '';
+    if (lo.x < -20 || lo.x > W + 20) continue;
+    const n = parts.filter((p, i) => p.col === c && meshes[i].visible).length;
+    out.push(`<button class="kcap${cls}" type="button" data-c="${c}" style="left:${lo.x}px;top:${Math.max(top, Math.min(bottom - 26, y))}px">${LAYERS[c]}<small>${n}</small></button>`);
+  }
+  ui.labels.innerHTML = out.join('');
   requestAnimationFrame(() => ui.labels.classList.add('on'));
 }
 
 /* ───────── Auswahl ───────── */
 function applyMaterials() {
   const gh = ghost && selected >= 0;
-  if (selected >= 0) selMat.uniforms.uColor.value.copy((mats[parts[selected].g] || mats.knochen).uniforms.uColor.value);
-  meshes.forEach((m, k) => { const g = parts[k].g; m.material = k === selected ? selMat : gh ? (ghostMats[g] || ghostMats.knochen) : (mats[g] || mats.knochen); });
+  if (selected >= 0) selMat.uniforms.uColor.value.copy(mats[parts[selected].color].uniforms.uColor.value);
+  // Fokus auf eine Schicht: die anderen Schichten nur als zarte Umrisse
+  meshes.forEach((m, k) => { const c = parts[k].color, dim = gh || (focusCol != null && parts[k].col !== focusCol && state.style !== 'blau');
+    m.material = k === selected ? selMat : dim ? ghostMats[c] : mats[c]; });
   dirty = true;
 }
 function select(i, focus) {
+  const was = ghost;
   selected = i;
   // Fokus: gewähltes Teil farbig, der Rest wird durchsichtig – so sieht man auch innere Organe
   ghost = i >= 0 && !!focus && state.style !== 'blau';
   applyMaterials();
   if (i >= 0) {
-    const p = parts[i], g = grp(p.g);
+    const p = parts[i], g = grp(p.g), s2 = sub(p);
+    const de = norm(p.d) !== norm(p.k) ? p.d : '', la = p.l && !norm(p.k).includes(norm(p.l)) && !norm(de).includes(norm(p.l)) ? p.l : '';
+    const note = RECON[p.g === 'lunge' ? 'lunge' : p.e];
     ui.info.innerHTML = `
-      <div class="ki-head"><span class="kdot" style="background:${g.color}"></span><span class="ki-g">${esc(g.name)}${p.s ? ' · ' + sideTxt(p.s) : ''}</span>
+      <div class="ki-head"><span class="kdot" style="background:${p.color}"></span><span class="ki-g">${esc(g.name)}${p.s ? ' · ' + sideTxt(p.s) : ''}</span>
         <button class="ki-x" type="button" aria-label="Schließen" data-a="close">✕</button></div>
-      <h3>${esc(p.d)}</h3><p class="ki-la">${esc(p.l)} <span class="ki-en">· engl. ${esc(p.e)}</span></p>
-      <div class="ki-act"><button type="button" data-a="focus">Zoomen</button><button type="button" data-a="solo">Nur das zeigen</button><button type="button" data-a="hide">Ausblenden</button></div>`;
-    ui.info.hidden = false; ui.info.classList.remove('pop'); void ui.info.offsetWidth; ui.info.classList.add('pop');
-    if (focus) { computeFit(i); fit.dist = Math.max(fit.dist * 1.8, 420); autoFit = true; }
-  } else ui.info.hidden = true;
+      <h3>${esc(p.k)}</h3>
+      ${de ? `<p class="ki-de">${esc(de)}</p>` : ''}
+      <p class="ki-la">${la ? `<i>${esc(la)}</i> · ` : ''}<span class="ki-en">engl. ${esc(p.e)}</span></p>
+      ${note ? `<p class="ki-note">${esc(note)}</p>` : ''}
+      <div class="ki-act"><button type="button" data-a="focus" aria-pressed="${ghost}">${ghost ? 'Fokus aus' : 'Fokus'}</button><button type="button" data-a="solo">Nur das zeigen</button><button type="button" data-a="hide">Ausblenden</button></div>`;
+    const fresh = ui.info.hidden; ui.info.hidden = false;
+    if (fresh) { ui.info.classList.remove('pop'); void ui.info.offsetWidth; ui.info.classList.add('pop'); }
+    if (focus) { fitMode = { type: 'part', v: i }; refit(); }
+    else if (was || fitMode.type === 'part') { fitMode = focusCol != null ? { type: 'col', v: focusCol } : { type: 'all' }; refit(); }
+    else ensureVisible(i);
+  } else {
+    ui.info.hidden = true;
+    if (was || fitMode.type === 'part') { fitMode = focusCol != null ? { type: 'col', v: focusCol } : { type: 'all' }; refit(); }
+  }
   labelsShown = false; dirty = true;
 }
+// Gewähltes Teil nicht hinter der Infokarte verstecken: Ansicht sanft nach oben schieben
+function ensureVisible(i) {
+  const r = root.getBoundingClientRect(), { top, bottom } = safeArea(r.height), p = parts[i];
+  const s = project(p.n.clone().add(p.off), r.width, r.height);
+  const want = Math.min(Math.max(s.y, top + 30), bottom - 40);
+  if (Math.abs(want - s.y) < 4 && s.x > 0 && s.x < r.width) return;
+  const dist = camera.position.distanceTo(controls.target), mmPerPx = 2 * dist * tanHalf() / r.height;
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const dx = s.x < 20 || s.x > r.width - 20 ? (s.x - r.width / 2) * mmPerPx : 0;
+  fit.target.copy(controls.target).addScaledVector(up, (s.y - want) * mmPerPx * -1).addScaledVector(right, dx);
+  fit.dist = dist; autoFit = true;
+}
+function setFocusCol(c, quiet) {
+  focusCol = c;
+  ui.back.hidden = c == null;
+  if (c != null) ui.back.querySelector('span').textContent = LAYERS[c];
+  applyMaterials();
+  if (quiet) return;
+  fitMode = c == null ? { type: 'all' } : { type: 'col', v: c };
+  refit(); labelsShown = false;
+}
 function updateReset() { ui.showAll.hidden = !hidden.size && !isolate; }
-function pickAt(cx, cy) {
+function hitAt(cx, cy) {
   const r = root.getBoundingClientRect();
   const ndc = new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  scene.updateMatrixWorld(); camera.updateMatrixWorld();
   raycaster.setFromCamera(ndc, camera);
   const hit = raycaster.intersectObjects(meshes.filter(m => m.visible), false)[0];
-  select(hit ? hit.object.userData.i : -1);
+  return hit ? hit.object.userData.i : -1;
+}
+// Schicht unter dem Finger (Übersicht): Bildschirm-Rechteck jeder Schicht, etwas großzügiger
+function colAt(cx, cy) {
+  const r = root.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+  let best = null, bd = 1e9;
+  for (const c in colBox) {
+    const b = colBox[c]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let k = 0; k < 8; k++) {
+      const s = project(new THREE.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z), r.width, r.height);
+      x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y);
+    }
+    const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1), d = Math.hypot(dx, dy);
+    if (d < 14 && d < bd) { bd = d; best = +c; }
+  }
+  return best;
+}
+let lastTap = { t: 0, i: -1 };
+function tapAt(cx, cy) {
+  const i = hitAt(cx, cy);
+  const r = root.getBoundingClientRect(), { top, bottom } = safeArea(r.height);
+  if (overview(r.height, bottom - top)) {          // Übersicht: Antippen holt die Schicht heran
+    const c = i >= 0 ? parts[i].col : colAt(cx, cy);
+    if (c != null) { select(-1); setFocusCol(c); }
+    return;
+  }
+  const now = performance.now();
+  const dbl = i >= 0 && i === lastTap.i && now - lastTap.t < 380;
+  lastTap = { t: now, i };
+  if (dbl) select(i, true);                         // Doppeltippen = Fokus
+  else if (i >= 0) select(i, ghost && selected >= 0);
+  else select(-1);
 }
 
 /* ───────── Oberfläche ───────── */
+const ICON = {
+  names: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h10"/><circle cx="18" cy="12" r="2.2"/><path d="M11 12h4.8"/></svg>',
+  xray: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17" stroke-width="1.2" opacity=".75"/></svg>',
+  reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
+};
 function buildUI() {
   root.innerHTML = `
   <canvas class="kcv"></canvas>
   <div class="klabels"></div>
   <div class="ktop">
-    <div class="ksearch glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" placeholder="Körperteil suchen (deutsch oder lateinisch)" autocomplete="off" aria-label="Körperteil suchen"></div>
+    <div class="krow1">
+      <div class="ksearch glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" placeholder="Suchen, z. B. Femur" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Körperteil suchen"></div>
+      <button class="kicon glass klab" type="button" aria-label="Namen anzeigen">${ICON.names}</button>
+      <button class="kicon glass kxray" type="button" aria-label="Blaupause (Röntgenansicht)">${ICON.xray}</button>
+      <button class="kicon glass kreset" type="button" aria-label="Ansicht zurücksetzen">${ICON.reset}</button>
+    </div>
     <div class="kres glass" hidden></div>
     <div class="kgroups" role="group" aria-label="Schichten ein- und ausblenden">
       <button class="kg all" type="button" data-g="*">Alle</button>
       ${GROUPS.map(g => `<button class="kg" type="button" data-g="${g[0]}"><span class="kdot" style="background:${g[2]}"></span>${g[1]}</button>`).join('')}
     </div>
-    <button class="chip kshow" type="button" hidden>Alle Teile wieder einblenden</button>
+    <div class="krow2">
+      <button class="chip kback" type="button" hidden>‹ Alle Schichten · <span></span></button>
+      <button class="chip kshow" type="button" hidden>Ausgeblendete Teile zeigen</button>
+    </div>
     <p class="kcredit">3D-Modell: BodyParts3D, © DBCLS, CC BY-SA 2.1 JP</p>
   </div>
   <div class="kinfo glass" hidden></div>
   <div class="kbottom glass">
-    <div class="krow"><span class="kend">Ganz</span><input class="kslide" type="range" min="0" max="1000" value="0" aria-label="Körper zerlegen"><span class="kend">Zerlegt</span></div>
-    <div class="krow">
-      <div class="seg kstyle"><button type="button" data-v="farbe">Farbe</button><button type="button" data-v="blau">Blaupause</button></div>
-      <button class="chip klab" type="button" aria-pressed="true">Namen</button>
-      <button class="chip kreset" type="button" aria-label="Ansicht zurücksetzen">↺</button>
-    </div>
+    <span class="kend">Ganz</span><input class="kslide" type="range" min="0" max="1000" value="0" aria-label="Körper zerlegen"><span class="kend">Zerlegt</span>
   </div>
   <div class="kload"><div class="kprog"></div><span>Modell wird geladen …</span></div>`;
   const $ = s => root.querySelector(s);
-  ui = { cv: $('.kcv'), labels: $('.klabels'), top: $('.ktop'), bottom: $('.kbottom'), info: $('.kinfo'), slide: $('.kslide'), style: $('.kstyle'),
-    lab: $('.klab'), search: $('.ksearch input'), res: $('.kres'), groups: $('.kgroups'), showAll: $('.kshow'), load: $('.kload'), prog: $('.kprog') };
+  ui = { root, cv: $('.kcv'), labels: $('.klabels'), top: $('.ktop'), bottom: $('.kbottom'), info: $('.kinfo'), slide: $('.kslide'), styleBtn: $('.kxray'),
+    lab: $('.klab'), search: $('.ksearch input'), res: $('.kres'), groups: $('.kgroups'), showAll: $('.kshow'), back: $('.kback'), load: $('.kload'), prog: $('.kprog') };
   syncGroups();
   ui.lab.setAttribute('aria-pressed', String(state.labels));
 
-  ui.slide.addEventListener('input', () => { state.t = ui.slide.value / 1000; layout(); computeFit(); autoFit = true; hideLabels(); lastMove = performance.now(); });
-  ui.style.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.style = b.dataset.v; save(); applyStyle(); labelsShown = false; });
+  ui.slide.addEventListener('input', () => {
+    state.t = ui.slide.value / 1000;
+    if (focusCol != null) setFocusCol(null, true);
+    if (fitMode.type !== 'part' || !ghost) fitMode = { type: 'all' };
+    layout(); refit(); hideLabels(); lastMove = performance.now();
+  });
+  ui.styleBtn.addEventListener('click', () => { state.style = state.style === 'blau' ? 'farbe' : 'blau'; save(); applyStyle(); });
   ui.lab.addEventListener('click', () => { state.labels = !state.labels; save(); ui.lab.setAttribute('aria-pressed', String(state.labels)); if (!state.labels) { ui.labels.classList.remove('on'); ui.labels.innerHTML = ''; } labelsShown = false; });
   $('.kreset').addEventListener('click', () => {
-    hidden.clear(); isolate = null; select(-1); state.t = 0; ui.slide.value = 0; updateReset();
-    camera.position.set(0, 900, 4000); controls.target.set(0, 900, 100); layout(); computeFit(); autoFit = true;
+    hidden.clear(); isolate = null; select(-1); state.t = 0; ui.slide.value = 0; updateReset(); setFocusCol(null, true);
+    camera.position.set(0, 900, 4000); controls.target.set(0, 900, 100); fitMode = { type: 'all' }; layout(); refit();
   });
-  ui.showAll.addEventListener('click', () => { hidden.clear(); isolate = null; updateReset(); layout(); computeFit(); autoFit = true; });
+  ui.showAll.addEventListener('click', () => { hidden.clear(); isolate = null; updateReset(); if (fitMode.type === 'part') fitMode = { type: 'all' }; layout(); refit(); });
+  ui.back.addEventListener('click', () => { select(-1); setFocusCol(null); });
 
   // Schichten: Tippen schaltet um, langes Drücken zeigt nur diese Schicht
   let lp = null, lpDone = false;
@@ -367,11 +544,13 @@ function buildUI() {
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => ui.groups.addEventListener(ev, () => clearTimeout(lp)));
   ui.groups.addEventListener('scroll', () => clearTimeout(lp), { passive: true });
+  ui.groups.addEventListener('contextmenu', e => e.preventDefault());
   ui.groups.addEventListener('click', e => {
     const b = e.target.closest('.kg'); if (!b) return;
     if (lpDone) { lpDone = false; return; }
     if (b.dataset.g === '*') { const all = GROUPS.every(g => state.on[g[0]]); for (const g of GROUPS) state.on[g[0]] = !all; if (all) state.on.knochen = true; }
     else state.on[b.dataset.g] = !state.on[b.dataset.g];
+    if (!GROUPS.some(g => state.on[g[0]])) state.on[b.dataset.g === '*' ? 'knochen' : b.dataset.g] = true;   // nie alles leer
     afterGroups();
   });
 
@@ -379,47 +558,61 @@ function buildUI() {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a || selected < 0) return;
     const i = selected;
     if (a === 'close') select(-1);
-    else if (a === 'focus') select(i, true);
+    else if (a === 'focus') select(i, !ghost);
     else if (a === 'solo') { isolate = new Set([i]); updateReset(); layout(); select(i, true); }
-    else if (a === 'hide') { hidden.add(i); select(-1); updateReset(); layout(); }
+    else if (a === 'hide') { hidden.add(i); select(-1); updateReset(); layout(); refit(); }
   });
-  ui.labels.addEventListener('click', e => { const b = e.target.closest('.kl'); if (b) select(+b.dataset.i); });
+  ui.labels.addEventListener('click', e => {
+    const b = e.target.closest('.kl'); if (b) { select(+b.dataset.i, ghost && selected >= 0); return; }
+    const c = e.target.closest('.kcap'); if (c) setFocusCol(+c.dataset.c);
+  });
 
-  // Suche
+  // Suche: klinischer, deutscher, lateinischer und englischer Name
   ui.search.addEventListener('input', () => {
     const q = norm(ui.search.value.trim());
     if (q.length < 2) { ui.res.hidden = true; return; }
     const words = q.split(/\s+/);
+    const score = p => (p.kk.startsWith(q) ? 0 : p.dk.startsWith(q) ? 1 : (' ' + p.key).includes(' ' + words[0]) ? 2 : 3);
+    const seen = new Set();
     const hits = parts.map((p, i) => ({ p, i })).filter(({ p }) => words.every(w => p.key.includes(w)))
-      .sort((a, b) => (norm(a.p.d).startsWith(words[0]) ? 0 : 1) - (norm(b.p.d).startsWith(words[0]) ? 0 : 1) || a.p.d.length - b.p.d.length).slice(0, 40);
-    ui.res.innerHTML = hits.length ? hits.map(({ p, i }) => `<button type="button" data-i="${i}"><span class="kdot" style="background:${grp(p.g).color}"></span><span><b>${esc(p.d)}${p.s ? ' <i>' + sideTxt(p.s) + '</i>' : ''}</b><small>${esc(p.l)}</small></span></button>`).join('') : '<p class="muted">Nichts gefunden.</p>';
-    ui.res.hidden = false;
+      .sort((a, b) => score(a.p) - score(b.p) || a.p.k.length - b.p.k.length || a.p.k.localeCompare(b.p.k, 'de'))
+      .filter(({ p }) => { const k = p.k + '|' + p.d + '|' + p.s; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 40);
+    ui.res.innerHTML = hits.length ? hits.map(({ p, i }) => { const s2 = sub(p); return `<button type="button" data-i="${i}"><span class="kdot" style="background:${p.color}"></span><span><b>${esc(p.k)}${p.s ? ' <i>' + sideTxt(p.s) + '</i>' : ''}</b>${s2 ? `<small>${esc(s2)}</small>` : ''}</span></button>`; }).join('') : '<p class="muted">Nichts gefunden.</p>';
+    ui.res.hidden = false; ui.res.scrollTop = 0;
   });
-  ui.search.addEventListener('keydown', e => { if (e.key === 'Escape') { ui.search.value = ''; ui.res.hidden = true; ui.search.blur(); } });
+  ui.search.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { ui.search.value = ''; ui.res.hidden = true; ui.search.blur(); }
+    if (e.key === 'Enter') { const b = ui.res.querySelector('button[data-i]'); if (b) b.click(); }
+  });
   ui.res.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
     const i = +b.dataset.i, p = parts[i];
     if (!state.on[p.g]) { state.on[p.g] = true; syncGroups(); save(); }
     hidden.delete(i); if (isolate && !isolate.has(i)) isolate = null;
     ui.res.hidden = true; ui.search.value = ''; ui.search.blur(); updateReset();
-    layout(); select(i, true);
+    setFocusCol(null, true); layout(); select(i, true);
   });
 
-  // Tippen aufs Modell wählt ein Teil aus (im Capture-Durchlauf, damit die Drehsteuerung nichts verschluckt)
+  // Tippen aufs Modell (im Capture-Durchlauf, damit die Drehsteuerung nichts verschluckt)
   let down = null;
-  const onDown = e => { if (e.target !== ui.cv) { return; } down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, moved: false }; ui.res.hidden = true; };
-  const onMove = e => { if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true; };
+  const onDown = e => {
+    if (e.target !== ui.cv) return;
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, moved: false };
+    if (!ui.res.hidden) { ui.res.hidden = true; ui.search.blur(); }
+  };
+  const onMove = e => { if (down && e.pointerId === down.id && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down.moved = true; autoFit = false; hideLabels(); } };
   const onUp = e => {
     if (!down || e.pointerId !== down.id) { down = null; return; }
     const d = down; down = null;
-    if (!d.moved && performance.now() - d.t < 600 && running) pickAt(d.x, d.y);
+    if (!d.moved && performance.now() - d.t < 600 && running) tapAt(d.x, d.y);
   };
   window.addEventListener('pointerdown', onDown, true);
   window.addEventListener('pointermove', onMove, true);
   window.addEventListener('pointerup', onUp, true);
   window.addEventListener('pointercancel', () => { down = null; }, true);
   // Zweiter Finger = Zoomen, kein Antippen
-  ui.cv.addEventListener('touchstart', e => { if (e.touches.length > 1 && down) down.moved = true; }, { passive: true });
+  ui.cv.addEventListener('touchstart', e => { if (e.touches.length > 1) { if (down) down.moved = true; autoFit = false; } }, { passive: true });
+  ui.cv.addEventListener('contextmenu', e => e.preventDefault());
 }
 function syncGroups() {
   ui.groups.querySelectorAll('.kg').forEach(b => {
@@ -430,7 +623,9 @@ function syncGroups() {
 function afterGroups() {
   syncGroups(); save();
   if (selected >= 0 && !state.on[parts[selected].g]) select(-1);
-  layout(); computeFit(); autoFit = true; labelsShown = false;
+  if (fitMode.type === 'part' && !ghost) fitMode = { type: 'all' };
+  layout(); if (focusCol == null && fitMode.type === 'col') fitMode = { type: 'all' };
+  refit(); labelsShown = false;
 }
 
 /* ───────── Start ───────── */
@@ -448,23 +643,26 @@ export async function open(el) {
     camera.position.set(0, 900, 4000);
     controls = new OrbitControls(camera, ui.cv);
     controls.target.set(0, 900, 100);
-    controls.enableDamping = true; controls.dampingFactor = .12; controls.rotateSpeed = .8;
-    controls.minDistance = 120; controls.maxDistance = 16000; controls.screenSpacePanning = true;
-    controls.addEventListener('start', () => { autoFit = false; hideLabels(); });
+    controls.enableDamping = true; controls.dampingFactor = .12; controls.rotateSpeed = .8; controls.zoomSpeed = 1.1;
+    controls.minDistance = 90; controls.maxDistance = 16000; controls.screenSpacePanning = true;
+    // Kamerafahrt nur abbrechen, wenn wirklich gedreht/gezoomt wird – ein kurzes Antippen soll sie nicht stoppen
+    ui.cv.addEventListener('wheel', () => { autoFit = false; }, { passive: true });
     raycaster = new THREE.Raycaster();
-    new ResizeObserver(() => { resize(); if (parts.length) { layout(); computeFit(); autoFit = true; } labelsShown = false; }).observe(root);
+    let ro = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(() => { resize(); if (parts.length) { layout(); refit(); } labelsShown = false; }); }).observe(root);
     resize();
     try {
       await load();
-      ui.load.hidden = true;
       applyStyle(); layout(); computeFit();
       camera.position.set(fit.target.x, fit.target.y, fit.target.z + fit.dist * 1.5); controls.target.copy(fit.target);
+      controls.update(); renderer.render(scene, camera);      // erstes Bild (Shader, Puffer) noch unter der Ladeanzeige
+      ui.load.hidden = true;
       autoFit = true;
     } catch (err) {
       ui.load.innerHTML = '<span>Das 3D-Modell konnte nicht geladen werden. Beim ersten Öffnen braucht die App einmal Internet.</span>';
       console.error(err);
     }
   }
-  running = true; dirty = true; lastT = 0; resize(); requestAnimationFrame(loop);
+  running = true; dirty = true; lastT = 0; labelsShown = false; resize(); requestAnimationFrame(loop);
 }
 export function pause() { running = false; }

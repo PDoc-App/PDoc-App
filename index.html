@@ -282,73 +282,88 @@ body.mode-koerper main{padding:0}
   background:linear-gradient(rgba(140,190,255,.10) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(140,190,255,.10) 1px,transparent 1px) 0 0/24px 24px,
   linear-gradient(rgba(140,190,255,.16) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgba(140,190,255,.16) 1px,transparent 1px) 0 0/120px 120px}
 #v-koerper.enter{animation:fade .35s var(--ease-out)}
-#kp{position:absolute;inset:0}
+#kp{position:absolute;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#kp button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .kcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #kp .glass{--glass-bg:rgba(20,52,96,.42);--glass-edge:rgba(170,210,255,.28);--glass-hi:rgba(255,255,255,.22);--glass-lo:rgba(0,0,0,.25);--glass-spec:rgba(255,255,255,.14);color:#f2f8ff}
-.ktop{position:absolute;left:0;right:0;top:8px;z-index:3;padding:0 12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.ktop{position:absolute;left:0;right:0;top:8px;z-index:3;padding:0 12px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
 .ktop>*{pointer-events:auto}
-.ksearch{display:flex;align-items:center;gap:8px;height:42px;border-radius:999px;padding:0 14px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
-.ksearch svg{width:18px;height:18px;flex:none;opacity:.8}
-.ksearch input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none}
-.ksearch input::placeholder{color:rgba(230,242,255,.7)}
-.kres{max-width:560px;width:100%;margin:-2px auto 0;box-sizing:border-box;border-radius:20px;max-height:46vh;overflow:auto;padding:6px;-webkit-overflow-scrolling:touch}
+.krow1{display:flex;gap:6px;align-items:center;max-width:560px;width:100%;margin:0 auto}
+.ksearch{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:40px;border-radius:999px;padding:0 14px;box-sizing:border-box}
+.ksearch svg{width:17px;height:17px;flex:none;opacity:.8}
+.ksearch input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
+.ksearch input::placeholder{color:rgba(230,242,255,.68)}
+.ksearch input::-webkit-search-cancel-button{filter:invert(1) opacity(.7)}
+.kicon{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;color:#eaf4ff;transition:transform .45s var(--spring),background-color .25s,opacity .25s}
+.kicon svg{width:20px;height:20px}
+.kicon:active{transform:scale(.88);transition-duration:.12s}
+.kicon[aria-pressed="false"]{opacity:.55}
+.kicon.kxray[aria-pressed="true"]{--glass-bg:rgba(90,170,255,.5);box-shadow:0 0 0 1.5px rgba(150,215,255,.7) inset,0 0 16px rgba(110,200,255,.35)}
+.kres{max-width:560px;width:100%;margin:-1px auto 0;box-sizing:border-box;border-radius:20px;max-height:46vh;overflow:auto;padding:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .kres button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;border-radius:12px}
 .kres button:active{background:rgba(255,255,255,.12)}
-.kres b{display:block;font-size:15px;font-weight:650}.kres b i{font-weight:500;opacity:.8}
-.kres small{display:block;font-style:italic;opacity:.8;font-size:13px}
+.kres b{display:block;font-size:15px;font-weight:650}.kres b i{font-weight:500;opacity:.8;font-style:normal;font-size:13px}
+.kres small{display:block;opacity:.78;font-size:13px}
 .kres .muted{padding:8px 10px;margin:0;opacity:.8}
 .kdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
-.kgroups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px 4px;-webkit-overflow-scrolling:touch}
+.kgroups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:1px 12px 3px;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
 .kgroups::-webkit-scrollbar{display:none}
-.kg{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font:600 13px/1 var(--font);color:#eaf4ff;
+.kg{flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font:600 12.5px/1 var(--font);color:#eaf4ff;
   background:rgba(10,30,60,.55);border:1px solid rgba(170,210,255,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .45s var(--spring),background-color .25s,opacity .25s}
 .kg .kdot{margin:0}
 .kg[aria-pressed="false"]{opacity:.5;background:rgba(10,30,60,.3)}
 .kg[aria-pressed="false"] .kdot{background:transparent!important}
 .kg[aria-pressed="true"]{background:rgba(60,120,200,.5);border-color:rgba(190,225,255,.45)}
 .kg:active{transform:scale(.92);transition-duration:.12s}
-.kshow{align-self:center}
-.kbottom{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px);z-index:3;max-width:520px;margin:0 auto;border-radius:24px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;animation:materialize-up .6s var(--ease-out)}
-.krow{display:flex;align-items:center;gap:10px}
+.krow2{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.krow2:not(:has(:not([hidden]))){display:none}
+.krow2 .chip{height:30px;font-size:13px}
+.kbottom{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px);z-index:3;max-width:520px;margin:0 auto;border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;animation:materialize-up .6s var(--ease-out)}
 .kend{font-size:12px;font-weight:650;opacity:.85}
-.kslide{flex:1;min-width:0;accent-color:#7cc7ff;height:28px}
-.kstyle{flex:1}
-#kp .seg{background:rgba(0,0,0,.25)}
-#kp .seg button{color:#eaf4ff}
-#kp .seg button[aria-pressed="true"]{background:rgba(120,180,255,.35);color:#fff}
+.kslide{flex:1;min-width:0;accent-color:#7cc7ff;height:30px}
 #kp .chip{background:rgba(10,30,60,.5);color:#eaf4ff;border:1px solid rgba(170,210,255,.28)}
-#kp .chip[aria-pressed="false"]{opacity:.55}
-.kreset{font-size:18px;padding:0 12px}
 .klabels{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s}
 .klabels.on{opacity:1}
 .klabels svg{position:absolute;inset:0;overflow:visible}
-.klabels polyline{fill:none;stroke:rgba(190,228,255,.85);stroke-width:1}
-.klabels circle{fill:#bfe6ff}
-.kl{position:absolute;pointer-events:auto;border:0;padding:3px 7px;border-radius:8px;text-align:left;font:inherit;color:#f2f8ff;
-  background:rgba(8,28,56,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(170,210,255,.22);line-height:1.2}
+.klabels path{fill:none;stroke:rgba(190,228,255,.8);stroke-width:1}
+.klabels circle{fill:#bfe6ff;stroke:rgba(5,25,50,.6);stroke-width:1}
+.klabels path.sel{stroke:#6fe0ff;stroke-width:1.6}.klabels circle.sel{fill:#6fe0ff}
+.kl{position:absolute;pointer-events:auto;border:0;padding:3px 8px 4px;border-radius:9px;text-align:left;font:inherit;color:#f2f8ff;
+  background:rgba(8,28,56,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(170,210,255,.22);line-height:1.2}
 .kl.L{text-align:right}
-.kl b{display:block;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kl span{display:block;font-size:10.5px;font-style:italic;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kl.sel{box-shadow:inset 0 0 0 1.5px #6fe0ff;background:rgba(20,70,110,.75)}
-.kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 116px);z-index:4;max-width:520px;margin:0 auto;border-radius:20px;padding:10px 12px 10px 14px}
+.kl b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12.5px;font-weight:650;overflow:hidden;overflow-wrap:anywhere}
+.kl span{display:block;font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl.sel{box-shadow:inset 0 0 0 1.5px #6fe0ff;background:rgba(20,70,110,.8)}
+.kl:active{background:rgba(40,100,160,.8)}
+.kcap{position:absolute;pointer-events:auto;transform:translateX(-50%);border:1px solid rgba(170,210,255,.35);border-radius:999px;padding:5px 11px;font:650 12.5px/1 var(--font);color:#f2f8ff;
+  background:rgba(8,28,56,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap;display:flex;gap:6px;align-items:center;transition:transform .45s var(--spring)}
+.kcap small{font-weight:600;font-size:10.5px;opacity:.65}
+.kcap:active{transform:translateX(-50%) scale(.92);transition-duration:.12s}
+.kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 58px);z-index:4;max-width:520px;margin:0 auto;border-radius:22px;padding:10px 12px 11px 14px}
 .kinfo.pop{animation:materialize .45s var(--spring)}
 .ki-head{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.9}
 .ki-head .kdot{margin:0;width:9px;height:9px}
 .ki-g{flex:1}
-.ki-x{border:0;background:rgba(255,255,255,.12);color:inherit;width:26px;height:26px;border-radius:50%;font-size:12px;flex:none}
-.kinfo h3{margin:2px 0 0;font-size:17px;line-height:1.2}
-.ki-la{margin:1px 0 0;font-style:italic;font-size:14px;opacity:.92}
-.ki-en{font-style:normal;font-size:11.5px;opacity:.6}
-.ki-act{display:flex;gap:6px;margin-top:8px}
-.ki-act button{flex:1;border:1px solid rgba(170,210,255,.28);background:rgba(10,30,60,.45);color:#eaf4ff;font:600 13px/1 var(--font);padding:8px 6px;border-radius:999px;white-space:nowrap;transition:transform .45s var(--spring)}
+.ki-x{border:0;background:rgba(255,255,255,.12);color:inherit;width:28px;height:28px;border-radius:50%;font-size:12px;flex:none}
+.kinfo h3{margin:1px 0 0;font-size:18px;line-height:1.2;letter-spacing:-.01em}
+.ki-de{margin:2px 0 0;font-size:14px;opacity:.95}
+.ki-la{margin:1px 0 0;font-size:13px;opacity:.8}
+.ki-la i{font-size:13.5px}
+.ki-en{font-size:11.5px;opacity:.75}
+.ki-note{margin:5px 0 0;font-size:11.5px;opacity:.7;line-height:1.3}
+.ki-act{display:flex;gap:6px;margin-top:9px}
+.ki-act button{flex:1;border:1px solid rgba(170,210,255,.28);background:rgba(10,30,60,.45);color:#eaf4ff;font:600 13px/1 var(--font);padding:9px 6px;border-radius:999px;white-space:nowrap;transition:transform .45s var(--spring)}
+.ki-act button[aria-pressed="true"]{background:rgba(90,170,255,.45);border-color:rgba(160,220,255,.6)}
 .ki-act button:active{transform:scale(.93);transition-duration:.12s}
 .kload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;text-align:center;padding:24px;font-weight:600}
 .kload[hidden]{display:none}
 .kprog{width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
 .kprog::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0.03));background:#7cc7ff;transition:transform .2s}
-.ktop .kcredit{align-self:flex-end;margin:-4px 2px 0;font-size:9px;opacity:.5;pointer-events:none}
+.ktop .kcredit{align-self:flex-end;margin:-5px 2px 0;font-size:9px;line-height:1;opacity:.45;pointer-events:none}
+.kl b em{font-style:normal;font-weight:500;font-size:11px;opacity:.75}
 @media (prefers-reduced-motion: reduce){ .kbottom,.kinfo.pop,#v-koerper.enter{animation:none} .klabels{transition:none} }
-@media (prefers-reduced-transparency: reduce){ #kp .glass,.kg,.kl{background:#0d2b52;-webkit-backdrop-filter:none;backdrop-filter:none} }
+@media (prefers-reduced-transparency: reduce){ #kp .glass,.kg,.kl,.kcap{background:#0d2b52;-webkit-backdrop-filter:none;backdrop-filter:none} }
 
 /* Hinweis beim ersten Start */
 dialog{border-radius:28px;padding:0;max-width:440px;width:calc(100% - 32px);color:var(--ink)}
@@ -458,7 +473,7 @@ dialog h2{margin-top:0}
   </section>
 
   <!-- Körper (3D-Modell, wird erst beim Öffnen geladen) -->
-  <section class="view" id="v-koerper" hidden><div id="kp"></div></section>
+  <section class="view" id="v-koerper" hidden><div id="kp"><div class="kload"><span>Modell wird geladen …</span></div></div></section>
 
   <!-- Info -->
   <section class="view prose" id="v-info" hidden>
@@ -479,12 +494,15 @@ dialog h2{margin-top:0}
     <h2>Körper-Modell</h2>
     <ul>
       <li><b>Drehen</b> mit einem Finger, <b>Zoomen und Verschieben</b> mit zwei Fingern.</li>
-      <li><b>Regler</b> von „Ganz“ nach „Zerlegt“: Erst gleiten die Schichten auseinander, danach lösen sich die Teile innerhalb jeder Schicht.</li>
+      <li><b>Regler</b> von „Ganz“ nach „Zerlegt“: Die Schichten gleiten nacheinander heraus (Haut, Muskeln, Skelett, Gefäße, Nervensystem, Organe), danach lösen sich die Teile innerhalb jeder Schicht.</li>
+      <li><b>Übersicht:</b> Eine Schicht oder ihren Namen antippen holt sie groß heran, die übrigen werden zu Umrissen. „‹ Alle Schichten“ führt zurück.</li>
       <li><b>Schichten</b> oben antippen blendet sie ein oder aus. Lange drücken zeigt nur diese eine Schicht.</li>
-      <li><b>Teil antippen</b> zeigt den deutschen und lateinischen Namen. „Zoomen“ macht den übrigen Körper durchsichtig, „Nur das zeigen“ blendet alles andere aus.</li>
-      <li><b>Blaupause</b> zeigt alle Teile als durchsichtige Linienzeichnung. „Namen“ schaltet die Beschriftungen aus.</li>
+      <li><b>Teil antippen</b> zeigt den klinischen Namen (so, wie er im Alltag gesagt wird, z. B. „RIVA (LAD)“, „LWK 3“, „Zahn 36“), dazu den deutschen und lateinischen Namen. <b>Doppeltippen</b> oder „Fokus“ macht den übrigen Körper durchsichtig.</li>
+      <li><b>Suche</b> nach klinischem, deutschem, lateinischem oder englischem Namen.</li>
+      <li><b>Blaupause</b> (Gitter-Symbol) zeigt alle Teile als durchsichtige Linienzeichnung. Das Linien-Symbol schaltet die Namen aus, der Pfeil setzt die Ansicht zurück.</li>
       <li>3D-Daten: <b>BodyParts3D</b>, © The Database Center for Life Science (DBCLS), Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.de" rel="noopener">CC BY-SA 2.1 JP</a>. Für PDoc vereinfacht und zusammengefasst; die veränderten Modelldaten stehen unter derselben Lizenz.</li>
-      <li>Deutsche und lateinische Namen: für PDoc zugeordnet. Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
+      <li><b>Ergänzt:</b> Die Lungenlappen sind aus dem Raum rekonstruiert, den Bronchialbaum und Lungengefäße ausfüllen; das Rückenmark ist als Strang im Wirbelkanal nachgebildet (Maße nach Lehrbuch). Beides fehlt im Datensatz als Oberfläche. Ebenfalls nicht im Datensatz: periphere Nerven, Schilddrüse, Sigma und einige Muskeln (z. B. M. rectus abdominis, M. latissimus dorsi).</li>
+      <li>Klinische, deutsche und lateinische Namen: für PDoc zugeordnet. Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
       <li>3D-Darstellung: three.js (MIT-Lizenz).</li>
     </ul>
     <h2>Bewusst nicht enthalten</h2>
@@ -520,7 +538,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 9; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 10; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
