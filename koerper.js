@@ -75,7 +75,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const sideTxt = s => s === 'l' ? 'links' : s === 'r' ? 'rechts' : '';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // zweite Zeile: deutscher Name, wenn der klinische Name anders lautet, sonst Latein
-const sub = p => norm(p.d) !== norm(p.k) ? p.d : p.l !== p.k ? p.l : '';
+// Beschriftung: deutscher Name groß, lateinischer klein darunter (fehlt Latein, steht der klinische Name darunter)
+const ttl = p => p.d || p.k;
+const sub = p => p.l && norm(p.l) !== norm(ttl(p)) ? p.l : norm(p.k) !== norm(ttl(p)) ? p.k : '';
 
 /* ───────── Darstellung ───────── */
 // Vertex-Shader: Verschiebung (rgb) und Zustand (a: 0 aus, 1 sichtbar, 2 durchsichtig) aus der Textur je Teil
@@ -331,7 +333,8 @@ function resize() {
   camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
   dirty = true;
 }
-let lastT = 0;
+let lastT = 0, settle = 0, touching = false;
+const lastCam = { p: null, t: null };
 function loop(now) {
   if (!running) return;
   requestAnimationFrame(loop);
@@ -352,9 +355,15 @@ function loop(now) {
     if (!fit.dir && controls.target.distanceTo(fit.target) < fit.dist * .002 && Math.abs(nd - fit.dist) < fit.dist * .004) autoFit = false;
     moved = true;
   }
-  if (moved) { dirty = true; lastMove = now; hideLabels(); }
+  if (moved) {
+    dirty = true;
+    // nur deutliche Bewegung blendet die Namen aus; das sanfte Nachgleiten am Ende nicht
+    const big = touching || !lastCam.p || camera.position.distanceTo(lastCam.p) > camD * .0012 || controls.target.distanceTo(lastCam.t) > camD * .0012;
+    if (big) { lastMove = now; hideLabels(); } else if (labelsShown) settle = now;
+  } else if (settle && now - settle > 120) { settle = 0; labelsShown = false; }   // nach dem Nachgleiten Positionen auffrischen
+  (lastCam.p ||= new THREE.Vector3()).copy(camera.position); (lastCam.t ||= new THREE.Vector3()).copy(controls.target);
   if (dirty) { renderer.render(scene, camera); dirty = false; pickFresh = false; }
-  if (!labelsShown && now - lastMove > 140) updateLabels();
+  if (!labelsShown && now - lastMove > 60) updateLabels();
 }
 
 /* ───────── Beschriftungen ───────── */
@@ -412,7 +421,7 @@ function updateLabels() {
   const tryAdd = c => {
     if (pick.length >= maxN || pick.some(p => p.i === c.i)) return false;
     // dieselbe Struktur nur einmal beschriften (nicht links und rechts) – so passen mehr verschiedene Namen
-    if (c.i !== selected && pick.some(p => parts[p.i].k === parts[c.i].k)) return false;
+    if (c.i !== selected && pick.some(p => ttl(parts[p.i]) === ttl(parts[c.i]))) return false;
     const ax = (c.bx + .5) * fx, ay = H - (c.by + .5) * fy;
     if (ay < top + 4 || ay > bottom - 4 || ax < 6 || ax > W - 6) return false;
     if (pick.some(p => Math.hypot(p.x - ax, p.y - ay) < 26)) return false;
@@ -435,7 +444,7 @@ function updateLabels() {
   while (sides.R.length > sides.L.length + 2) { sides.R.sort((a, b) => a.x - b.x); sides.L.push(sides.R.shift()); }
   ui.labels.innerHTML = '<svg></svg>' + ['L', 'R'].map(s => sides[s].map(p => {
     const P = parts[p.i], s2 = sub(P);
-    return `<button class="kl ${s}${p.i === selected ? ' sel' : ''}" type="button" data-i="${p.i}" style="${s === 'L' ? 'right:' + (W - Lx) : 'left:' + Rx}px;max-width:${s === 'L' ? wL : wR}px"><b>${esc(P.k)}${P.s ? ` <em>${P.s === 'l' ? 'li.' : 're.'}</em>` : ''}</b>${s2 ? `<span>${esc(s2)}</span>` : ''}</button>`;
+    return `<button class="kl ${s}${p.i === selected ? ' sel' : ''}" type="button" data-i="${p.i}" style="${s === 'L' ? 'right:' + (W - Lx) : 'left:' + Rx}px;max-width:${s === 'L' ? wL : wR}px"><b>${esc(ttl(P))}${P.s ? ` <em>${P.s === 'l' ? 'li.' : 're.'}</em>` : ''}</b>${s2 ? `<span>${esc(s2)}</span>` : ''}</button>`;
   }).join('')).join('');
   const els = [...ui.labels.querySelectorAll('.kl')];
   const all = [...sides.L, ...sides.R];
@@ -512,12 +521,13 @@ function select(i, focus) {
     const p = parts[i];
     // klinischer Name groß, die anderen Bezeichnungen klein darunter
     const others = [];
-    if (p.d && norm(p.d) !== norm(p.k)) others.push(esc(p.d));
-    if (p.l && !norm(p.k).includes(norm(p.l)) && !norm(p.d).includes(norm(p.l))) others.push(`<i>${esc(p.l)}</i>`);
+    const T = ttl(p);
+    if (p.l && norm(p.l) !== norm(T)) others.push(`<i>${esc(p.l)}</i>`);
+    if (p.k && norm(p.k) !== norm(T) && norm(p.k) !== norm(p.l || '')) others.push(esc(p.k));   // klinische Kurzform (z. B. LWK 3, RIVA)
     const solo = isolate && isolate.size === 1 && isolate.has(i);
     ui.info.innerHTML = `
       <div class="ki-row"><span class="kdot" style="background:${p.color}"></span>
-        <div class="ki-t"><h3>${esc(p.k)}${p.s ? ` <em>${p.s === 'l' ? 'li.' : 're.'}</em>` : ''}</h3>${others.length ? `<p class="ki-sub">${others.join(' · ')}</p>` : ''}</div>
+        <div class="ki-t"><h3>${esc(T)}${p.s ? ` <em>${p.s === 'l' ? 'li.' : 're.'}</em>` : ''}</h3>${others.length ? `<p class="ki-sub">${others.join(' · ')}</p>` : ''}</div>
         <button class="ki-x" type="button" aria-label="Schließen" data-a="close">✕</button></div>
       <div class="ki-act"><button type="button" data-a="focus" aria-pressed="${ghost}">${ghost ? 'Fokus aus' : 'Fokus'}</button><button type="button" data-a="solo" aria-pressed="${!!solo}">${solo ? 'Alles zeigen' : 'Nur das zeigen'}</button><button type="button" data-a="hide">Ausblenden</button></div>`;
     const fresh = ui.info.hidden; ui.info.hidden = false;
@@ -701,7 +711,7 @@ function buildUI() {
   <div class="ktop">
     <div class="krow1">
       <div class="ksearch glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" placeholder="Suchen, z. B. Femur" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Körperteil suchen"></div>
+        <input type="search" placeholder="Suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Körperteil suchen"></div>
       <button class="kicon glass klab" type="button" aria-label="Namen anzeigen">${ICON.names}</button>
       <button class="kicon glass kxray" type="button" aria-label="Blaupause (Röntgenansicht)">${ICON.xray}</button>
       <button class="kicon glass kreset" type="button" aria-label="Ansicht zurücksetzen">${ICON.reset}</button>
@@ -791,15 +801,15 @@ function buildUI() {
     const q = norm(ui.search.value.trim());
     if (q.length < 2) { ui.res.hidden = true; return; }
     const words = q.split(/\s+/);
-    const score = p => (p.kk.startsWith(q) ? 0 : p.dk.startsWith(q) ? 1 : (' ' + p.key).includes(' ' + words[0]) ? 2 : 3);
+    const score = p => (p.dk.startsWith(q) ? 0 : p.kk.startsWith(q) ? 1 : (' ' + p.key).includes(' ' + words[0]) ? 2 : 3);
     const seen = new Set();
     let pool = parts.map((p, i) => ({ p, i })).filter(({ p }) => words.every(w => p.key.includes(w)));
     // nichts gefunden: Tippfehler verzeihen (je Wort ein bis zwei vertauschte, fehlende oder falsche Buchstaben)
     if (!pool.length) pool = parts.map((p, i) => ({ p, i })).filter(({ p }) => words.every(w => w.length < 4 ? p.key.includes(w) : (p.toks ||= p.key.split(/[^a-z0-9]+/)).some(t => near(t, w, w.length > 7 ? 2 : 1))));
     const hits = pool
-      .sort((a, b) => score(a.p) - score(b.p) || a.p.k.length - b.p.k.length || a.p.k.localeCompare(b.p.k, 'de'))
+      .sort((a, b) => score(a.p) - score(b.p) || ttl(a.p).length - ttl(b.p).length || ttl(a.p).localeCompare(ttl(b.p), 'de'))
       .filter(({ p }) => { const k = p.k + '|' + p.d + '|' + p.s; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 40);
-    ui.res.innerHTML = hits.length ? hits.map(({ p, i }) => { const s2 = sub(p); return `<button type="button" data-i="${i}"><span class="kdot" style="background:${p.color}"></span><span><b>${esc(p.k)}${p.s ? ' <i>' + sideTxt(p.s) + '</i>' : ''}</b>${s2 ? `<small>${esc(s2)}</small>` : ''}</span></button>`; }).join('') : '<p class="muted">Nichts gefunden.</p>';
+    ui.res.innerHTML = hits.length ? hits.map(({ p, i }) => { const s2 = sub(p); return `<button type="button" data-i="${i}"><span class="kdot" style="background:${p.color}"></span><span><b>${esc(ttl(p))}${p.s ? ' <i>' + sideTxt(p.s) + '</i>' : ''}</b>${s2 ? `<small>${esc(s2)}</small>` : ''}</span></button>`; }).join('') : '<p class="muted">Nichts gefunden.</p>';
     ui.res.hidden = false; ui.res.scrollTop = 0;
   });
   ui.search.addEventListener('keydown', e => {
@@ -819,11 +829,12 @@ function buildUI() {
   let down = null;
   const onDown = e => {
     if (e.target !== ui.cv) return;
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, moved: false };
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, moved: false }; touching = true;
     if (!ui.res.hidden) { ui.res.hidden = true; ui.search.blur(); }
   };
   const onMove = e => { if (down && e.pointerId === down.id && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down.moved = true; autoFit = false; hideLabels(); } };
   const onUp = e => {
+    touching = false;
     if (!down || e.pointerId !== down.id) { down = null; return; }
     const d = down; down = null;
     if (!d.moved && performance.now() - d.t < 600 && running) tapAt(d.x, d.y);
@@ -831,7 +842,7 @@ function buildUI() {
   window.addEventListener('pointerdown', onDown, true);
   window.addEventListener('pointermove', onMove, true);
   window.addEventListener('pointerup', onUp, true);
-  window.addEventListener('pointercancel', () => { down = null; }, true);
+  window.addEventListener('pointercancel', () => { down = null; touching = false; }, true);
   // Zweiter Finger = Zoomen, kein Antippen
   ui.cv.addEventListener('touchstart', e => { if (e.touches.length > 1) { if (down) down.moved = true; autoFit = false; } }, { passive: true });
   ui.cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -884,7 +895,7 @@ export async function open(el) {
     camera.position.set(0, 900, 4000);
     controls = new OrbitControls(camera, ui.cv);
     controls.target.set(0, 900, 100);
-    controls.enableDamping = true; controls.dampingFactor = .12; controls.rotateSpeed = .8; controls.zoomSpeed = 1.1;
+    controls.enableDamping = true; controls.dampingFactor = .16; controls.rotateSpeed = .8; controls.zoomSpeed = 1.1;
     controls.minDistance = 90; controls.maxDistance = 16000; controls.screenSpacePanning = true; controls.zoomToCursor = true;   // dorthin zoomen, wo die Finger sind
     // Kamerafahrt nur abbrechen, wenn wirklich gedreht/gezoomt wird – ein kurzes Antippen soll sie nicht stoppen
     ui.cv.addEventListener('wheel', () => { autoFit = false; }, { passive: true });
@@ -907,6 +918,9 @@ export async function open(el) {
       console.error(err);
     }
   }
+  // Prüfhilfe (nur zum Testen; ändert nichts, solange sie niemand aufruft)
+  window.__kd ||= { go: (px, py, pz, tx, ty, tz) => { autoFit = false; fit.dir = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); dirty = true; labelsShown = false; },
+    only: gs => { for (const g of GROUPS) state.on[g[0]] = gs.includes(g[0]); syncGroups(); layout(); dirty = true; }, labels: v => { state.labels = v; ui.labels.innerHTML = ''; labelsShown = false; } };
   running = true; dirty = true; lastT = 0; labelsShown = false; resize();
   // Kamera reparieren, falls sie ungültig geworden ist, und Ansicht neu einpassen
   if (parts.length) {
