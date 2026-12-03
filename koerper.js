@@ -122,8 +122,9 @@ void main(){
     c = mix(c, vec3(0.3, 0.9, 1.0), uSel * (0.18 + 0.5 * uPulse)) + uSel * (rim * 0.9 + 0.05 + 0.25 * uPulse) * vec3(0.4, 0.9, 1.0);
     gl_FragColor = vec4(c, 1.0);
   } else {
-    vec3 c = mix(cyan, uColor, 0.25) * 0.85;
-    float a = 0.006 + 0.3 * pow(rim, 1.7);              // sehr zart: über 2.500 Teile liegen übereinander
+    bool gh = uAlpha < 0.99;                            // durchsichtiger Rest im Fokus: etwas Farbe und Fläche, damit man die Lage erkennt
+    vec3 c = mix(cyan, uColor, gh ? 0.55 : 0.25) * 0.85;
+    float a = (gh ? 0.035 : 0.006) + 0.3 * pow(rim, 1.7);   // Blaupause sehr zart: über 2.500 Teile liegen übereinander
     c = mix(c, vec3(1.0), uSel * 0.5); a = mix(a, 0.3 + rim, uSel);
     gl_FragColor = vec4(c, a * uAlpha);
   }
@@ -134,7 +135,7 @@ uniform float uClipOn; varying float vId; varying float vClip;
 void main(){ if (uClipOn > 0.5 && vClip > 0.0) discard; float id = floor(vId + 0.5) + 1.0; gl_FragColor = vec4(mod(id, 256.0) / 255.0, floor(id / 256.0) / 255.0, 0.0, 1.0); }`;
 function makeMat(color, pass) {
   return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: pass === 2 ? PICK_FRAG : FRAG, side: THREE.DoubleSide,
-    uniforms: { uColor: { value: new THREE.Color(color || '#ffffff').convertLinearToSRGB() }, uMode: { value: pass === 1 ? 1 : 0 }, uAlpha: { value: pass === 1 ? .11 : 1 },
+    uniforms: { uColor: { value: new THREE.Color(color || '#ffffff').convertLinearToSRGB() }, uMode: { value: pass === 1 ? 1 : 0 }, uAlpha: { value: pass === 1 ? .3 : 1 },
       uPass: { value: pass }, uOff: U.off, uTexW: U.texW, uSel: U.sel, uClip: U.clip, uClipOn: U.clipOn, uPulse: U.pulse } });
 }
 function applyStyle() {
@@ -336,6 +337,9 @@ function loop(now) {
   requestAnimationFrame(loop);
   now = now || performance.now();
   const dt = Math.min(.25, lastT ? (now - lastT) / 1000 : .016); lastT = now;
+  // je näher herangezoomt, desto langsamer dreht die Kamera
+  const camD = camera.position.distanceTo(controls.target);
+  controls.rotateSpeed = .8 * Math.min(1, Math.max(.14, Math.pow(camD / 2600, .75)));
   let moved = controls.update();
   if (autoFit) {
     const k = 1 - Math.exp(-dt * 8);
@@ -349,9 +353,6 @@ function loop(now) {
     moved = true;
   }
   if (moved) { dirty = true; lastMove = now; hideLabels(); }
-  // Quiz: gesuchtes Teil pulsiert
-  const pu = quiz.on && selected >= 0 ? .5 + .5 * Math.sin(now / 160) : 0;
-  if (pu !== U.pulse.value) { U.pulse.value = pu; dirty = true; }
   if (dirty) { renderer.render(scene, camera); dirty = false; pickFresh = false; }
   if (!labelsShown && now - lastMove > 140) updateLabels();
 }
@@ -373,7 +374,7 @@ function updateLabels() {
   const { top, bottom } = safeArea(H);
   const ov = overview(H, bottom - top);
   ui.root.classList.toggle('ov', ov);
-  if (!state.labels || quiz.on) { ui.labels.innerHTML = ''; return; }
+  if (!state.labels) { ui.labels.innerHTML = ''; return; }
   if (ov) return layerCaptions(W, H, top, bottom);
   // Sichtbare Fläche je Teil aus dem Farbcode-Puffer (nur, was wirklich vorne zu sehen ist)
   const { buf, w: pw, h: ph } = pickBuffer();
@@ -508,17 +509,17 @@ function select(i, focus) {
   ghost = i >= 0 && !!focus && state.style !== 'blau';
   applyMaterials();
   if (i >= 0) {
-    const p = parts[i], g = grp(p.g), s2 = sub(p);
-    const de = norm(p.d) !== norm(p.k) ? p.d : '', la = p.l && !norm(p.k).includes(norm(p.l)) && !norm(de).includes(norm(p.l)) ? p.l : '';
-    const note = RECON[p.e] || (p.g === 'haut' && !/hair/i.test(p.e) ? RECON.Skin : '');
+    const p = parts[i];
+    // klinischer Name groß, die anderen Bezeichnungen klein darunter
+    const others = [];
+    if (p.d && norm(p.d) !== norm(p.k)) others.push(esc(p.d));
+    if (p.l && !norm(p.k).includes(norm(p.l)) && !norm(p.d).includes(norm(p.l))) others.push(`<i>${esc(p.l)}</i>`);
+    const solo = isolate && isolate.size === 1 && isolate.has(i);
     ui.info.innerHTML = `
-      <div class="ki-head"><span class="kdot" style="background:${p.color}"></span><span class="ki-g">${esc(g.name)}${p.s ? ' · ' + sideTxt(p.s) : ''}</span>
+      <div class="ki-row"><span class="kdot" style="background:${p.color}"></span>
+        <div class="ki-t"><h3>${esc(p.k)}${p.s ? ` <em>${p.s === 'l' ? 'li.' : 're.'}</em>` : ''}</h3>${others.length ? `<p class="ki-sub">${others.join(' · ')}</p>` : ''}</div>
         <button class="ki-x" type="button" aria-label="Schließen" data-a="close">✕</button></div>
-      <h3>${esc(p.k)}</h3>
-      ${de ? `<p class="ki-de">${esc(de)}</p>` : ''}
-      <p class="ki-la">${la ? `<i>${esc(la)}</i> · ` : ''}<span class="ki-en">engl. ${esc(p.e)}</span></p>
-      ${note ? `<p class="ki-note">${esc(note)}</p>` : ''}
-      <div class="ki-act"><button type="button" data-a="focus" aria-pressed="${ghost}">${ghost ? 'Fokus aus' : 'Fokus'}</button><button type="button" data-a="solo">Nur das zeigen</button><button type="button" data-a="hide">Ausblenden</button></div>`;
+      <div class="ki-act"><button type="button" data-a="focus" aria-pressed="${ghost}">${ghost ? 'Fokus aus' : 'Fokus'}</button><button type="button" data-a="solo" aria-pressed="${!!solo}">${solo ? 'Alles zeigen' : 'Nur das zeigen'}</button><button type="button" data-a="hide">Ausblenden</button></div>`;
     const fresh = ui.info.hidden; ui.info.hidden = false;
     if (fresh) { ui.info.classList.remove('pop'); void ui.info.offsetWidth; ui.info.classList.add('pop'); }
     if (focus) { fitMode = { type: 'part', v: i }; refit(); }
@@ -528,7 +529,7 @@ function select(i, focus) {
     ui.info.hidden = true;
     if (was || fitMode.type === 'part') { fitMode = focusCol != null ? { type: 'col', v: focusCol } : { type: 'all' }; refit(); }
   }
-  labelsShown = false; dirty = true;
+  labelsShown = false; dirty = true; updateReset();
 }
 // Gewähltes Teil nicht hinter der Infokarte verstecken: Ansicht sanft nach oben schieben
 function ensureVisible(i) {
@@ -551,78 +552,6 @@ function setFocusCol(c, quiet) {
   fitMode = c == null ? { type: 'all' } : { type: 'col', v: c };
   refit(); labelsShown = false;
 }
-/* ───────── Quiz: „Finde …“ ───────── */
-const quiz = { on: false, n: 0, ok: 0, total: 10, target: -1, busy: false, used: new Set(), timer: 0 };
-function quizStart() {
-  select(-1); quiz.on = true; quiz.n = 0; quiz.ok = 0; quiz.used.clear(); quiz.busy = false;
-  ui.quizB.setAttribute('aria-pressed', 'true'); ui.quiz.hidden = false; root.classList.add('quizzing');
-  ui.labels.innerHTML = ''; labelsShown = true;
-  quizNext();
-  requestAnimationFrame(() => { computeFit(); autoFit = true; });   // Platz für die Quizkarte
-}
-function quizStop() {
-  clearTimeout(quiz.timer); quiz.on = false; quiz.target = -1; flash(-1);
-  ui.quizB.setAttribute('aria-pressed', 'false'); ui.quiz.hidden = true; root.classList.remove('quizzing');
-  labelsShown = false; dirty = true; refit();
-}
-// Was ist gerade gut zu sehen? Aus dem Farbcode-Puffer: Teile mit genug sichtbarer Fläche
-function quizPool() {
-  const { buf, w, h } = pickBuffer(), r = root.getBoundingClientRect(), { top, bottom } = safeArea(r.height);
-  const cnt = new Map(), y0 = Math.floor((1 - bottom / r.height) * h), y1 = Math.ceil((1 - top / r.height) * h);
-  for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) for (let x = 0, o = y * w * 4; x < w; x++, o += 4) {
-    const id = buf[o] + buf[o + 1] * 256 - 1; if (id >= 0) cnt.set(id, (cnt.get(id) || 0) + 1);
-  }
-  const min = Math.max(40, w * h * .0012);
-  return [...cnt].filter(([i, c]) => c >= min && !/hair/i.test(parts[i].e) && !quiz.used.has(parts[i].k)).map(([i, c]) => ({ i, c }));
-}
-function quizNext(right, skipped) {
-  clearTimeout(quiz.timer); flash(-1);
-  if (skipped) quiz.n++;
-  if (quiz.n >= quiz.total) return quizEnd();
-  const pool = quizPool();
-  if (!pool.length) { ui.quiz.innerHTML = `<p class="kq-q">Hier gibt es gerade nichts mehr zu finden – dreh das Modell oder blende andere Schichten ein.</p><div class="kq-act"><button type="button" data-q="stop">Beenden</button></div>`; return; }
-  // gewichtet: größere Teile häufiger, aber nicht nur die größten
-  const tot = pool.reduce((a, p) => a + Math.sqrt(p.c), 0); let r = Math.random() * tot, pick = pool[0];
-  for (const p of pool) { r -= Math.sqrt(p.c); if (r <= 0) { pick = p; break; } }
-  quiz.target = pick.i; quiz.used.add(parts[pick.i].k); quiz.busy = false;
-  const P = parts[pick.i], s2 = sub(P);
-  ui.quiz.innerHTML = `<div class="kq-top"><span class="kq-n">${quiz.n + 1} / ${quiz.total}</span><span class="kq-s">✓ ${quiz.ok}</span></div>
-    <p class="kq-q">Tippe auf <b>${esc(P.k)}${P.s ? ` <em>${P.s === 'l' ? 'li.' : 're.'}</em>` : ''}</b>${s2 ? `<small>${esc(s2)}</small>` : ''}</p>
-    <div class="kq-act"><button type="button" data-q="skip">Weiß ich nicht</button><button type="button" data-q="stop">Beenden</button></div>`;
-  ui.quiz.classList.remove('good', 'bad');
-}
-function quizAnswer(i) {
-  if (quiz.busy || quiz.target < 0) return;
-  const T = parts[quiz.target], P = parts[i];
-  // Seite zählt nur, wenn das Teil nicht mittig liegt (Nabelregion links/rechts wäre pingelig)
-  const right = P.k === T.k && (!T.s || P.s === T.s || Math.abs(T.c.x) < 45);
-  quiz.busy = true; quiz.n++;
-  if (right) quiz.ok++;
-  flash(quiz.target);
-  ui.quiz.classList.toggle('good', right); ui.quiz.classList.toggle('bad', !right);
-  const msg = right ? `<b>Richtig!</b> ${esc(T.k)}` : `Das war <b>${esc(P.k)}${P.s ? ' ' + (P.s === 'l' ? 'li.' : 're.') : ''}</b> – gesucht ist das leuchtende Teil.`;
-  ui.quiz.querySelector('.kq-q').innerHTML = msg;
-  ui.quiz.querySelector('.kq-s').textContent = '✓ ' + quiz.ok;
-  if (navigator.vibrate) navigator.vibrate(right ? 12 : [20, 40, 20]);
-  quiz.timer = setTimeout(() => quizNext(), right ? 1100 : 2200);
-}
-// „Weiß ich nicht“: kurz zeigen, wo es liegt, dann weiter
-function quizSkip() {
-  if (quiz.busy || quiz.target < 0) return;
-  quiz.busy = true; quiz.n++; flash(quiz.target);
-  ui.quiz.classList.remove('good'); ui.quiz.classList.add('bad');
-  ui.quiz.querySelector('.kq-q').innerHTML = `Hier leuchtet <b>${esc(parts[quiz.target].k)}</b>.`;
-  quiz.timer = setTimeout(() => quizNext(), 1900);
-}
-function quizEnd() {
-  flash(-1); quiz.target = -1;
-  const q = quiz.ok / quiz.total, word = q === 1 ? 'Perfekt!' : q >= .8 ? 'Sehr gut!' : q >= .5 ? 'Gut gemacht!' : 'Weiter üben!';
-  ui.quiz.classList.remove('good', 'bad');
-  ui.quiz.innerHTML = `<p class="kq-q"><b>${word}</b> ${quiz.ok} von ${quiz.total} richtig.</p><div class="kq-act"><button type="button" data-q="again">Noch einmal</button><button type="button" data-q="stop">Fertig</button></div>`;
-}
-// Teil kurz hervorheben, ohne Infokarte
-function flash(i) { selected = i; applyMaterials(); dirty = true; }
-
 /* ───────── Schnittebene ───────── */
 const AXN = { z: new THREE.Vector3(0, 0, 1), y: new THREE.Vector3(0, 1, 0), x: new THREE.Vector3(1, 0, 0) };
 // Blickrichtung je Schnitt: frontal von vorn, quer schräg von oben, sagittal von links (die rechte Hälfte bleibt stehen)
@@ -673,7 +602,7 @@ function setCut(on, quiet) {
   if (!on && fitMode.type === 'slab') { fitMode = { type: 'all' }; fit.dir = AXVIEW.z.clone().normalize(); computeFit(); autoFit = true; }
   hideLabels(); lastMove = performance.now();
 }
-function updateReset() { ui.showAll.hidden = !hidden.size && !isolate; }
+function updateReset() { ui.showAll.hidden = !hidden.size && !(isolate && ui.info.hidden); }   // „Nur das zeigen“ lässt sich in der Karte zurückschalten
 function hitAt(cx, cy) {
   const r = root.getBoundingClientRect();
   const { buf, w, h } = pickBuffer();
@@ -737,7 +666,6 @@ function labelAt(cx, cy) {
   return null;
 }
 function tapAt(cx, cy) {
-  if (quiz.on) { const i = hitAt(cx, cy); if (i >= 0) quizAnswer(i); return; }
   const lab = labelAt(cx, cy);
   if (lab) {
     if (lab.classList.contains('kcap')) { select(-1); setFocusCol(+lab.dataset.c); }
@@ -763,7 +691,6 @@ function tapAt(cx, cy) {
 const ICON = {
   names: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h10"/><circle cx="18" cy="12" r="2.2"/><path d="M11 12h4.8"/></svg>',
   xray: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17" stroke-width="1.2" opacity=".75"/></svg>',
-  quiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
   cut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3 0 5 2.6 5 6.2 0 2.6-.8 4.2-.8 6.8 0 3.2-1.6 6-4.2 6s-4.2-2.8-4.2-6c0-2.6-.8-4.2-.8-6.8C7 5.1 9 2.5 12 2.5Z" opacity=".55"/><path d="M3 12.5h18" stroke-width="2.4"/><path d="M5 9.5l-2 3 2 3M19 9.5l2 3-2 3" stroke-width="1.6"/></svg>',
   reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
 };
@@ -788,13 +715,11 @@ function buildUI() {
       <button class="chip kback" type="button" hidden>‹ Alle Schichten · <span></span></button>
       <button class="chip kshow" type="button" hidden>Ausgeblendete Teile zeigen</button>
     </div>
-    <div class="kquiz glass" hidden aria-live="polite"></div>
     <p class="kcredit">3D: Z-Anatomy · BodyParts3D (DBCLS) · CC BY-SA</p>
   </div>
   <div class="kinfo glass" hidden></div>
   <div class="kbottom glass">
     <button class="kcutb" type="button" aria-pressed="false" aria-label="Schnittebene (Querschnitt)">${ICON.cut}</button>
-    <button class="kcutb kquizb" type="button" aria-pressed="false" aria-label="Quiz: Körperteile finden">${ICON.quiz}</button>
     <div class="kexp"><span class="kend">Ganz</span><input class="kslide" type="range" min="0" max="1000" value="0" aria-label="Körper zerlegen"><span class="kend">Zerlegt</span></div>
     <div class="kcut" hidden><div class="kaxes" role="group" aria-label="Schnittrichtung"><button type="button" data-ax="z" aria-pressed="true">Frontal</button><button type="button" data-ax="y" aria-pressed="false">Quer</button><button type="button" data-ax="x" aria-pressed="false">Sagittal</button></div>
       <input class="kcslide" type="range" min="0" max="1000" value="500" aria-label="Schnittebene verschieben"></div>
@@ -802,7 +727,7 @@ function buildUI() {
   <div class="kload"><div class="kprog"></div><span>Modell wird geladen …</span></div>`;
   const $ = s => root.querySelector(s);
   ui = { root, cv: $('.kcv'), labels: $('.klabels'), top: $('.ktop'), bottom: $('.kbottom'), info: $('.kinfo'), slide: $('.kslide'), styleBtn: $('.kxray'),
-    lab: $('.klab'), cutB: $('.kcutb:not(.kquizb)'), quizB: $('.kquizb'), quiz: $('.kquiz'), exp: $('.kexp'), cutUI: $('.kcut'), cslide: $('.kcslide'), axes: $('.kaxes'), search: $('.ksearch input'), res: $('.kres'), groups: $('.kgroups'), showAll: $('.kshow'), back: $('.kback'), load: $('.kload'), prog: $('.kprog') };
+    lab: $('.klab'), cutB: $('.kcutb'), exp: $('.kexp'), cutUI: $('.kcut'), cslide: $('.kcslide'), axes: $('.kaxes'), search: $('.ksearch input'), res: $('.kres'), groups: $('.kgroups'), showAll: $('.kshow'), back: $('.kback'), load: $('.kload'), prog: $('.kprog') };
   syncGroups();
   ui.lab.setAttribute('aria-pressed', String(state.labels));
 
@@ -813,14 +738,12 @@ function buildUI() {
     layout(); refit(); hideLabels(); lastMove = performance.now(); if (cutFrame) cutFrame.visible = cut.on && state.t < .05;
   });
   ui.cutB.addEventListener('click', () => setCut(!cut.on));
-  ui.quizB.addEventListener('click', () => quiz.on ? quizStop() : quizStart());
-  ui.quiz.addEventListener('click', e => { const a = e.target.closest('[data-q]')?.dataset.q; if (a === 'skip') quizSkip(); else if (a === 'stop') quizStop(); else if (a === 'again') quizStart(); });
   ui.axes.addEventListener('click', e => { const b = e.target.closest('[data-ax]'); if (b) { cut.ax = b.dataset.ax; setCut(true); } });
   ui.cslide.addEventListener('input', () => { cut.v[cut.ax] = ui.cslide.value / 1000; applyCut(); if (fitMode.type === 'slab') { computeFit(); autoFit = true; } hideLabels(); lastMove = performance.now(); });
   ui.styleBtn.addEventListener('click', () => { state.style = state.style === 'blau' ? 'farbe' : 'blau'; save(); applyStyle(); });
   ui.lab.addEventListener('click', () => { state.labels = !state.labels; save(); ui.lab.setAttribute('aria-pressed', String(state.labels)); if (!state.labels) { ui.labels.classList.remove('on'); ui.labels.innerHTML = ''; } labelsShown = false; });
   $('.kreset').addEventListener('click', () => {
-    hidden.clear(); isolate = null; select(-1); state.t = 0; ui.slide.value = 0; updateReset(); setFocusCol(null, true); if (cut.on) setCut(false, true); if (quiz.on) quizStop();
+    hidden.clear(); isolate = null; select(-1); state.t = 0; ui.slide.value = 0; updateReset(); setFocusCol(null, true); if (cut.on) setCut(false, true);
     camera.position.set(0, 900, 4000); controls.target.set(0, 900, 100); fitMode = { type: 'all' }; layout(); refit();
   });
   // Zurück in den vorherigen Zusammenhang: Fokus-Teil, sonst die gewählte Schicht, sonst alles
@@ -851,7 +774,11 @@ function buildUI() {
     const i = selected;
     if (a === 'close') select(-1);
     else if (a === 'focus') select(i, !ghost);
-    else if (a === 'solo') { isolate = new Set([i]); updateReset(); layout(); select(i, true); }
+    else if (a === 'solo') {
+      // derselbe Knopf schaltet zurück: „Nur das zeigen“ ↔ „Alles zeigen“
+      if (isolate && isolate.has(i)) { isolate = null; updateReset(); layout(); select(i, ghost); if (!ghost) { fitMode = focusCol != null ? { type: 'col', v: focusCol } : { type: 'all' }; refit(); } }
+      else { isolate = new Set([i]); updateReset(); layout(); select(i, true); }
+    }
     else if (a === 'hide') { hidden.add(i); select(-1); updateReset(); layout(); refit(); }
   });
   // Seiten-Zoom und -Verschieben von Safari im Körper-Tab unterbinden (Gesten gehören dem Modell)

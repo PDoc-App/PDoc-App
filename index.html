@@ -106,6 +106,9 @@ h3{margin:0}
 .seg{display:flex;background:var(--surface-2);border-radius:11px;padding:3px;gap:3px}
 .seg button{flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.subnav{margin:0 0 12px;border-radius:14px;padding:4px}
+.subnav button{height:36px;font-size:13.5px;border-radius:10px}
+.subnav[hidden]{display:none}
 .row{display:flex;gap:10px;align-items:flex-end}
 .row>*{flex:1;min-width:0}
 .grid>*{min-width:0}
@@ -262,8 +265,8 @@ details.more[open]>.dbody{animation:rise .3s var(--ease-out)}
 
 /* Tab-Leiste */
 .tabs{position:fixed;left:0;right:0;bottom:calc(var(--bottom) + 8px);z-index:30;padding:0 14px;display:flex;justify-content:center;pointer-events:none}
-.tabs .in{position:relative;display:flex;width:100%;max-width:460px;border-radius:999px;padding:5px;pointer-events:auto}
-.tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 6);border-radius:999px;background:var(--glass-sel);box-shadow:inset 0 1px 0 var(--glass-hi);transform:translateX(calc(var(--ti,0) * 100%));transition:transform .5s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
+.tabs .in{position:relative;display:flex;width:100%;max-width:340px;border-radius:999px;padding:5px;pointer-events:auto}
+.tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 3);border-radius:999px;background:var(--glass-sel);box-shadow:inset 0 1px 0 var(--glass-hi);transform:translateX(calc(var(--ti,0) * 100%));transition:transform .5s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
 @media (prefers-reduced-motion: reduce){ .tab-ind{transition:none} }
 .tabs button{position:relative}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink);transition:background .2s,transform .15s}
@@ -338,18 +341,7 @@ body.mode-koerper,html:has(body.mode-koerper){overscroll-behavior:none}
 .kaxes button{border:0;background:none;color:#cfe6ff;font:inherit;font-size:12px;font-weight:650;padding:6px 9px;border-radius:999px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
 .kaxes button[aria-pressed="true"]{background:#7cc7ff;color:#04223f}
 .kcslide{flex:1;min-width:0;accent-color:#7cc7ff;height:30px}
-.kquizb{margin-left:-4px}
-.kquiz{margin-top:8px;border-radius:18px;padding:10px 14px;color:#eaf4ff;transition:box-shadow .3s,background-color .3s;animation:materialize-up .4s var(--ease-out)}
-.kquiz.good{box-shadow:0 0 0 2px rgba(110,230,160,.85) inset,0 0 22px rgba(90,220,150,.35)}
-.kquiz.bad{box-shadow:0 0 0 2px rgba(255,140,120,.85) inset,0 0 22px rgba(255,120,100,.3)}
-.kq-top{display:flex;justify-content:space-between;font-size:11.5px;font-weight:650;opacity:.75;margin-bottom:2px}
-.kq-q{margin:0;font-size:15px;line-height:1.3}
-.kq-q b{font-weight:700}.kq-q em{font-style:normal;font-weight:500;opacity:.75;font-size:13px}
-.kq-q small{display:block;font-size:12.5px;opacity:.75;margin-top:1px}
-.kq-act{display:flex;gap:8px;margin-top:8px}
-.kq-act button{flex:1;border:1px solid rgba(170,210,255,.3);background:rgba(10,30,60,.45);color:#eaf4ff;font:inherit;font-size:13px;font-weight:650;border-radius:999px;padding:7px 10px;-webkit-tap-highlight-color:transparent}
-.kq-act button:first-child{background:rgba(90,170,255,.35)}
-#kp.quizzing .kgroups{display:none}
+
 .kslide{flex:1;min-width:0;accent-color:#7cc7ff;height:30px}
 #kp .chip{background:rgba(10,30,60,.5);color:#eaf4ff;border:1px solid rgba(170,210,255,.28)}
 .klabels{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -370,20 +362,18 @@ body.mode-koerper,html:has(body.mode-koerper){overscroll-behavior:none}
 .kcap small{font-weight:600;font-size:10.5px;opacity:.65}
 .klabels.tight .kcap{font-size:11px;padding:4px 8px}
 .kcap:active{transform:translateX(-50%) scale(.92);transition-duration:.12s}
-.kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 58px);z-index:4;max-width:520px;margin:0 auto;border-radius:22px;padding:10px 12px 11px 14px}
+.kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 58px);z-index:4;max-width:520px;margin:0 auto;border-radius:18px;padding:8px 9px 8px 12px}
 .kinfo.pop{animation:materialize .45s var(--spring)}
-.ki-head{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.9}
-.ki-head .kdot{margin:0;width:9px;height:9px}
-.ki-g{flex:1}
-.ki-x{border:0;background:rgba(255,255,255,.12);color:inherit;width:28px;height:28px;border-radius:50%;font-size:12px;flex:none}
-.kinfo h3{margin:1px 0 0;font-size:18px;line-height:1.2;letter-spacing:-.01em}
-.ki-de{margin:2px 0 0;font-size:14px;opacity:.95}
-.ki-la{margin:1px 0 0;font-size:13px;opacity:.8}
-.ki-la i{font-size:13.5px}
-.ki-en{font-size:11.5px;opacity:.75}
-.ki-note{margin:5px 0 0;font-size:11.5px;opacity:.7;line-height:1.3}
-.ki-act{display:flex;gap:6px;margin-top:9px}
-.ki-act button{flex:1;border:1px solid rgba(170,210,255,.28);background:rgba(10,30,60,.45);color:#eaf4ff;font:600 13px/1 var(--font);padding:9px 6px;border-radius:999px;white-space:nowrap;transition:transform .45s var(--spring)}
+.ki-row{display:flex;align-items:flex-start;gap:8px}
+.ki-row .kdot{margin:6px 0 0;width:9px;height:9px;flex:none}
+.ki-t{flex:1;min-width:0}
+.ki-x{border:0;background:rgba(255,255,255,.12);color:inherit;width:26px;height:26px;border-radius:50%;font-size:11px;flex:none}
+.kinfo h3{margin:0;font-size:16px;line-height:1.2;letter-spacing:-.01em}
+.kinfo h3 em{font-style:normal;font-weight:500;font-size:12.5px;opacity:.75}
+.ki-sub{margin:1px 0 0;font-size:12px;opacity:.78;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ki-sub i{font-style:italic}
+.ki-act{display:flex;gap:5px;margin-top:7px}
+.ki-act button{flex:1;border:1px solid rgba(170,210,255,.28);background:rgba(10,30,60,.45);color:#eaf4ff;font:600 12px/1 var(--font);padding:7px 5px;border-radius:999px;white-space:nowrap;transition:transform .45s var(--spring)}
 .ki-act button[aria-pressed="true"]{background:rgba(90,170,255,.45);border-color:rgba(160,220,255,.6)}
 .ki-act button:active{transform:scale(.93);transition-duration:.12s}
 .kload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;text-align:center;padding:24px;font-weight:600}
@@ -427,6 +417,13 @@ dialog h2{margin-top:0}
 </header>
 
 <main>
+  <!-- Dosierung: Unterauswahl -->
+  <nav class="subnav seg" id="subnav" aria-label="Dosierung">
+    <button type="button" data-v="notfall" aria-pressed="true">Notfall</button>
+    <button type="button" data-v="perfusor" aria-pressed="false">Perfusor</button>
+    <button type="button" data-v="gewicht" aria-pressed="false">Gewicht</button>
+    <button type="button" data-v="eigene" aria-pressed="false">Eigene</button>
+  </nav>
   <!-- Patient (für alle Rechner gemeinsam) -->
   <section class="patient" id="patient">
     <div class="row">
@@ -544,7 +541,6 @@ dialog h2{margin-top:0}
       <li><b>Schichten</b> oben antippen blendet sie ein oder aus. Lange drücken zeigt nur diese eine Schicht.</li>
       <li><b>Teil antippen</b> zeigt den klinischen Namen (so, wie er im Alltag gesagt wird, z. B. „RIVA (LAD)“, „LWK 3“, „Zahn 36“), dazu den deutschen und lateinischen Namen. <b>Doppeltippen</b> oder „Fokus“ macht den übrigen Körper durchsichtig.</li>
       <li><b>Schnitt</b> (Symbol links unten): schneidet den Körper wie im CT oder MRT – frontal, quer oder sagittal. Mit dem Regler die Ebene verschieben; die geschnittenen Strukturen werden beschriftet.</li>
-      <li><b>Quiz</b> (Zielscheibe): Die App nennt ein Teil, das gerade zu sehen ist – antippen. Drehen, Zoomen und Schichten wechseln geht dabei weiter, so lässt sich jede Schicht üben.</li>
       <li><b>Haut</b> ist in die Körperregionen aufgeteilt (z. B. Leistenregion, Kniekehle, Tabatière): Antippen zeigt die Region.</li>
       <li><b>Suche</b> nach klinischem, deutschem, lateinischem oder englischem Namen.</li>
       <li><b>Blaupause</b> (Gitter-Symbol) zeigt alle Teile als durchsichtige Linienzeichnung. Das Linien-Symbol schaltet die Namen aus, der Pfeil setzt die Ansicht zurück.</li>
@@ -566,10 +562,7 @@ dialog h2{margin-top:0}
 
 <nav class="tabs" role="tablist">
   <div class="in glass"><span class="tab-ind" aria-hidden="true"></span>
-    <button role="tab" data-v="notfall" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Notfall</button>
-    <button role="tab" data-v="perfusor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M15 5l4 4M17 7 7.5 16.5 4 17l.5-3.5L14 4M9 10l2 2M11.5 7.5l2 2M2 22l2.5-2.5"/></svg>Perfusor</button>
-    <button role="tab" data-v="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9.5 13.5 7"/></svg>Gewicht</button>
-    <button role="tab" data-v="eigene" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h7M4 6h.01M4 12h.01M4 18h.01"/></svg>Eigene</button>
+    <button role="tab" data-v="dosis" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M15 5l4 4M17 7 7.5 16.5 4 17l.5-3.5L14 4M9 10l2 2M11.5 7.5l2 2M2 22l2.5-2.5"/></svg>Dosierung</button>
     <button role="tab" data-v="koerper" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v5M9 22l3-8 3 8"/></svg>Körper</button>
     <button role="tab" data-v="info" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Info</button>
   </div>
@@ -586,7 +579,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 14; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 15; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -2011,6 +2004,8 @@ function renderInfo() {
 
 /* ───────────── Ansichten ───────────── */
 let view = 'notfall';
+const DOSIS = ['notfall', 'perfusor', 'gewicht', 'eigene'];
+let dosisView = 'notfall';      // beim Start immer Notfall; innerhalb einer Sitzung merkt sich „Dosierung“ die letzte Unterseite
 function renderView() {
   if (view === 'notfall') renderList();
   else if (view === 'perfusor') pfRender();
@@ -2021,9 +2016,15 @@ function renderView() {
 ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (view === 'koerper') e.preventDefault(); }, { passive: false }));
 document.addEventListener('touchmove', e => { if (view === 'koerper' && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function showView(v) {
+  if (v === 'dosis') v = dosisView;
   view = v;
+  const dos = DOSIS.includes(v);
+  if (dos) dosisView = v;
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
-  document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === v)); if (b.dataset.v === v) document.querySelector('.tabs .in').style.setProperty('--ti', i); });
+  const tab = dos ? 'dosis' : v;
+  document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === tab)); if (b.dataset.v === tab) document.querySelector('.tabs .in').style.setProperty('--ti', i); });
+  $('#subnav').hidden = !dos;
+  $('#subnav').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   $('#patient').hidden = v === 'info' || v === 'koerper';
   document.body.classList.toggle('mode-koerper', v === 'koerper');
   // erst laden, wenn Safari die neue Ansicht (mit Gestensperre) übernommen hat – sonst zoomt ein früher Zwei-Finger-Griff die ganze Seite
@@ -2061,6 +2062,7 @@ $('#pchip').addEventListener('click', () => { if (view === 'info') showView('not
 $('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
 $('#groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = b.dataset.g; renderGroups(); renderList(); animateList(); });
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
+$('#subnav').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== view) showView(b.dataset.v); });
 
 // Details auf-/zuklappen merken, Konzentration wählen, eigene bearbeiten
 document.addEventListener('toggle', e => {
