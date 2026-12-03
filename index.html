@@ -285,6 +285,13 @@ body.mode-koerper main{padding:0}
 #kp{position:absolute;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #kp button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .kcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+html{touch-action:manipulation}
+body.mode-koerper .tabs,body.mode-koerper header.top{touch-action:none}
+#v-koerper{touch-action:none;overscroll-behavior:none}
+#v-koerper .kres{touch-action:pan-y}
+#v-koerper .kgroups{touch-action:pan-x}
+#v-koerper input{touch-action:manipulation}
+body.mode-koerper,html:has(body.mode-koerper){overscroll-behavior:none}
 #kp .glass{--glass-bg:rgba(20,52,96,.42);--glass-edge:rgba(170,210,255,.28);--glass-hi:rgba(255,255,255,.22);--glass-lo:rgba(0,0,0,.25);--glass-spec:rgba(255,255,255,.14);color:#f2f8ff}
 .ktop{position:absolute;left:0;right:0;top:8px;z-index:3;padding:0 12px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
 .ktop>*{pointer-events:auto}
@@ -321,6 +328,28 @@ body.mode-koerper main{padding:0}
 .krow2 .chip{height:30px;font-size:13px}
 .kbottom{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px);z-index:3;max-width:520px;margin:0 auto;border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;animation:materialize-up .6s var(--ease-out)}
 .kend{font-size:12px;font-weight:650;opacity:.85}
+.kexp,.kcut{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.kexp[hidden],.kcut[hidden]{display:none}
+.kcutb{flex:none;width:34px;height:34px;margin-left:-10px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#eaf4ff;transition:transform .45s var(--spring),background-color .25s,box-shadow .25s;-webkit-tap-highlight-color:transparent}
+.kcutb svg{width:20px;height:20px}
+.kcutb:active{transform:scale(.88);transition-duration:.12s}
+.kcutb[aria-pressed="true"]{background:rgba(90,170,255,.55);box-shadow:0 0 0 1.5px rgba(150,215,255,.75) inset,0 0 16px rgba(110,200,255,.35)}
+.kaxes{display:flex;flex:none;background:rgba(5,20,45,.45);border-radius:999px;padding:2px}
+.kaxes button{border:0;background:none;color:#cfe6ff;font:inherit;font-size:12px;font-weight:650;padding:6px 9px;border-radius:999px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
+.kaxes button[aria-pressed="true"]{background:#7cc7ff;color:#04223f}
+.kcslide{flex:1;min-width:0;accent-color:#7cc7ff;height:30px}
+.kquizb{margin-left:-4px}
+.kquiz{margin-top:8px;border-radius:18px;padding:10px 14px;color:#eaf4ff;transition:box-shadow .3s,background-color .3s;animation:materialize-up .4s var(--ease-out)}
+.kquiz.good{box-shadow:0 0 0 2px rgba(110,230,160,.85) inset,0 0 22px rgba(90,220,150,.35)}
+.kquiz.bad{box-shadow:0 0 0 2px rgba(255,140,120,.85) inset,0 0 22px rgba(255,120,100,.3)}
+.kq-top{display:flex;justify-content:space-between;font-size:11.5px;font-weight:650;opacity:.75;margin-bottom:2px}
+.kq-q{margin:0;font-size:15px;line-height:1.3}
+.kq-q b{font-weight:700}.kq-q em{font-style:normal;font-weight:500;opacity:.75;font-size:13px}
+.kq-q small{display:block;font-size:12.5px;opacity:.75;margin-top:1px}
+.kq-act{display:flex;gap:8px;margin-top:8px}
+.kq-act button{flex:1;border:1px solid rgba(170,210,255,.3);background:rgba(10,30,60,.45);color:#eaf4ff;font:inherit;font-size:13px;font-weight:650;border-radius:999px;padding:7px 10px;-webkit-tap-highlight-color:transparent}
+.kq-act button:first-child{background:rgba(90,170,255,.35)}
+#kp.quizzing .kgroups{display:none}
 .kslide{flex:1;min-width:0;accent-color:#7cc7ff;height:30px}
 #kp .chip{background:rgba(10,30,60,.5);color:#eaf4ff;border:1px solid rgba(170,210,255,.28)}
 .klabels{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -329,16 +358,17 @@ body.mode-koerper main{padding:0}
 .klabels path{fill:none;stroke:rgba(190,228,255,.8);stroke-width:1}
 .klabels circle{fill:#bfe6ff;stroke:rgba(5,25,50,.6);stroke-width:1}
 .klabels path.sel{stroke:#6fe0ff;stroke-width:1.6}.klabels circle.sel{fill:#6fe0ff}
-.kl{position:absolute;pointer-events:auto;border:0;padding:3px 8px 4px;border-radius:9px;text-align:left;font:inherit;color:#f2f8ff;
+.kl{position:absolute;pointer-events:none;border:0;padding:3px 8px 4px;border-radius:9px;text-align:left;font:inherit;color:#f2f8ff;
   background:rgba(8,28,56,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(170,210,255,.22);line-height:1.2}
 .kl.L{text-align:right}
-.kl b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12.5px;font-weight:650;overflow:hidden;overflow-wrap:anywhere}
+.kl b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12.5px;font-weight:650;overflow:hidden;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .kl span{display:block;font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kl.sel{box-shadow:inset 0 0 0 1.5px #6fe0ff;background:rgba(20,70,110,.8)}
 .kl:active{background:rgba(40,100,160,.8)}
-.kcap{position:absolute;pointer-events:auto;transform:translateX(-50%);border:1px solid rgba(170,210,255,.35);border-radius:999px;padding:5px 11px;font:650 12.5px/1 var(--font);color:#f2f8ff;
+.kcap{position:absolute;pointer-events:none;transform:translateX(-50%);border:1px solid rgba(170,210,255,.35);border-radius:999px;padding:5px 11px;font:650 12.5px/1 var(--font);color:#f2f8ff;
   background:rgba(8,28,56,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap;display:flex;gap:6px;align-items:center;transition:transform .45s var(--spring)}
 .kcap small{font-weight:600;font-size:10.5px;opacity:.65}
+.klabels.tight .kcap{font-size:11px;padding:4px 8px}
 .kcap:active{transform:translateX(-50%) scale(.92);transition-duration:.12s}
 .kinfo{position:absolute;left:12px;right:12px;bottom:calc(var(--bottom) + 84px + 58px);z-index:4;max-width:520px;margin:0 auto;border-radius:22px;padding:10px 12px 11px 14px}
 .kinfo.pop{animation:materialize .45s var(--spring)}
@@ -362,7 +392,22 @@ body.mode-koerper main{padding:0}
 .kprog::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0.03));background:#7cc7ff;transition:transform .2s}
 .ktop .kcredit{align-self:flex-end;margin:-5px 2px 0;font-size:9px;line-height:1;opacity:.45;pointer-events:none}
 .kl b em{font-style:normal;font-weight:500;font-size:11px;opacity:.75}
+.klabels.dense .kl{padding:2px 7px 3px;border-radius:8px}.klabels.dense .kl b{font-size:11.5px;line-height:1.18}.klabels.dense .kl span{font-size:9.5px}.klabels.dense .kl b em{font-size:10px}
 @media (prefers-reduced-motion: reduce){ .kbottom,.kinfo.pop,#v-koerper.enter{animation:none} .klabels{transition:none} }
+/* Querformat auf dem Telefon: Suche, Regler und Werkzeuge in einer Zeile, Infokarte rechts, Kopfzeile ausgeblendet */
+@media (orientation: landscape) and (max-height: 540px){
+  body.mode-koerper header.top{display:none}
+  body.mode-koerper #v-koerper{top:0}
+  #kp .ktop{top:calc(var(--top) + 6px);padding-left:max(12px, env(safe-area-inset-left));padding-right:max(12px, env(safe-area-inset-right));gap:6px}
+  #kp .krow1{max-width:none;margin:0}
+  #kp .ksearch{flex:0 0 min(30vw, 250px);height:38px}
+  #kp .kicon{width:38px;height:38px}
+  #kp .krow1 .klab{margin-left:auto}
+  #kp .kbottom{top:calc(var(--top) + 6px);bottom:auto;left:calc(max(12px, env(safe-area-inset-left)) + min(30vw, 250px) + 10px);right:calc(max(12px, env(safe-area-inset-right)) + 140px);max-width:none;margin:0;height:38px;box-sizing:border-box;padding:0 14px;animation:none}
+  #kp .kinfo{left:auto;right:max(12px, env(safe-area-inset-right));width:min(360px, 44vw);bottom:calc(var(--bottom) + 84px);margin:0;max-height:calc(100% - 150px);overflow:auto}
+  #kp .kg{height:28px}
+  #kp .kcredit{display:none}
+}
 @media (prefers-reduced-transparency: reduce){ #kp .glass,.kg,.kl,.kcap{background:#0d2b52;-webkit-backdrop-filter:none;backdrop-filter:none} }
 
 /* Hinweis beim ersten Start */
@@ -498,10 +543,13 @@ dialog h2{margin-top:0}
       <li><b>Übersicht:</b> Eine Schicht oder ihren Namen antippen holt sie groß heran, die übrigen werden zu Umrissen. „‹ Alle Schichten“ führt zurück.</li>
       <li><b>Schichten</b> oben antippen blendet sie ein oder aus. Lange drücken zeigt nur diese eine Schicht.</li>
       <li><b>Teil antippen</b> zeigt den klinischen Namen (so, wie er im Alltag gesagt wird, z. B. „RIVA (LAD)“, „LWK 3“, „Zahn 36“), dazu den deutschen und lateinischen Namen. <b>Doppeltippen</b> oder „Fokus“ macht den übrigen Körper durchsichtig.</li>
+      <li><b>Schnitt</b> (Symbol links unten): schneidet den Körper wie im CT oder MRT – frontal, quer oder sagittal. Mit dem Regler die Ebene verschieben; die geschnittenen Strukturen werden beschriftet.</li>
+      <li><b>Quiz</b> (Zielscheibe): Die App nennt ein Teil, das gerade zu sehen ist – antippen. Drehen, Zoomen und Schichten wechseln geht dabei weiter, so lässt sich jede Schicht üben.</li>
+      <li><b>Haut</b> ist in die Körperregionen aufgeteilt (z. B. Leistenregion, Kniekehle, Tabatière): Antippen zeigt die Region.</li>
       <li><b>Suche</b> nach klinischem, deutschem, lateinischem oder englischem Namen.</li>
       <li><b>Blaupause</b> (Gitter-Symbol) zeigt alle Teile als durchsichtige Linienzeichnung. Das Linien-Symbol schaltet die Namen aus, der Pfeil setzt die Ansicht zurück.</li>
       <li>3D-Daten: <b>Z-Anatomy</b> – The libre 3D atlas of anatomy (G. Kervyn u. a.), Lizenz <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a>, auf Basis von <b>BodyParts3D</b>, © The Database Center for Life Science (DBCLS), Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.de" rel="noopener">CC BY-SA 2.1 JP</a>. Haut und Niere stammen direkt aus BodyParts3D. Für PDoc vereinfacht und umgerechnet; die veränderten Modelldaten stehen unter denselben Lizenzen.</li>
-      <li><b>Bewusst weggelassen:</b> Z-Anatomys Niere und Innenohr (nicht freie Lizenz), Faszien, Schleimbeutel und Sehnenscheiden (verdecken die Muskeln) sowie rund 60 Teile, deren Form nur Blender selbst berechnen kann. Das Rückenmark ist deshalb als Strang im Wirbelkanal nachgebildet.</li>
+      <li><b>Bewusst weggelassen:</b> Z-Anatomys Niere und Innenohr (nicht freie Lizenz), Faszien und Muskelscheiden (verdecken die Muskeln) sowie rund 60 Teile, deren Form nur Blender selbst berechnen kann. Das Rückenmark ist deshalb als Strang im Wirbelkanal nachgebildet.</li>
       <li>Klinische, deutsche und lateinische Namen: für PDoc zugeordnet, lateinisch nach Terminologia Anatomica (TA2). Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
       <li>3D-Darstellung: three.js (MIT-Lizenz).</li>
     </ul>
@@ -538,7 +586,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 11; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 14; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {
@@ -1969,13 +2017,17 @@ function renderView() {
   else if (view === 'gewicht') renderWeight();
   else if (view === 'eigene') renderOwn();
 }
+// Im Körper-Tab nie die ganze Seite zoomen (Safari) – auch nicht, solange das 3D-Modul noch lädt
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (view === 'koerper') e.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', e => { if (view === 'koerper' && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function showView(v) {
   view = v;
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
   document.querySelectorAll('.tabs button').forEach((b, i) => { b.setAttribute('aria-selected', String(b.dataset.v === v)); if (b.dataset.v === v) document.querySelector('.tabs .in').style.setProperty('--ti', i); });
   $('#patient').hidden = v === 'info' || v === 'koerper';
   document.body.classList.toggle('mode-koerper', v === 'koerper');
-  if (v === 'koerper') { const el = $('#kp'); (window.__kp ||= import('./koerper.js')).then(m => m.open(el)).catch(err => { el.innerHTML = '<p style="padding:24px">Das 3D-Modell konnte nicht geladen werden.</p>'; console.error(err); }); }
+  // erst laden, wenn Safari die neue Ansicht (mit Gestensperre) übernommen hat – sonst zoomt ein früher Zwei-Finger-Griff die ganze Seite
+  if (v === 'koerper') { const el = $('#kp'); requestAnimationFrame(() => setTimeout(() => { if (view !== 'koerper') return; (window.__kp ||= import('./koerper.js')).then(m => { if (view === 'koerper') m.open(el); }).catch(err => { el.innerHTML = '<p style="padding:24px">Das 3D-Modell konnte nicht geladen werden.</p>'; console.error(err); }); }, 80)); }
   else if (window.__kp) window.__kp.then(m => m.pause()).catch(() => {});
   renderView();
   window.scrollTo(0, 0);
