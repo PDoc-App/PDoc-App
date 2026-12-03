@@ -500,9 +500,9 @@ dialog h2{margin-top:0}
       <li><b>Teil antippen</b> zeigt den klinischen Namen (so, wie er im Alltag gesagt wird, z. B. „RIVA (LAD)“, „LWK 3“, „Zahn 36“), dazu den deutschen und lateinischen Namen. <b>Doppeltippen</b> oder „Fokus“ macht den übrigen Körper durchsichtig.</li>
       <li><b>Suche</b> nach klinischem, deutschem, lateinischem oder englischem Namen.</li>
       <li><b>Blaupause</b> (Gitter-Symbol) zeigt alle Teile als durchsichtige Linienzeichnung. Das Linien-Symbol schaltet die Namen aus, der Pfeil setzt die Ansicht zurück.</li>
-      <li>3D-Daten: <b>BodyParts3D</b>, © The Database Center for Life Science (DBCLS), Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.de" rel="noopener">CC BY-SA 2.1 JP</a>. Für PDoc vereinfacht und zusammengefasst; die veränderten Modelldaten stehen unter derselben Lizenz.</li>
-      <li><b>Ergänzt:</b> Die Lungenlappen sind aus dem Raum rekonstruiert, den Bronchialbaum und Lungengefäße ausfüllen; das Rückenmark ist als Strang im Wirbelkanal nachgebildet (Maße nach Lehrbuch). Beides fehlt im Datensatz als Oberfläche. Ebenfalls nicht im Datensatz: periphere Nerven, Schilddrüse, Sigma und einige Muskeln (z. B. M. rectus abdominis, M. latissimus dorsi).</li>
-      <li>Klinische, deutsche und lateinische Namen: für PDoc zugeordnet. Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
+      <li>3D-Daten: <b>Z-Anatomy</b> – The libre 3D atlas of anatomy (G. Kervyn u. a.), Lizenz <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a>, auf Basis von <b>BodyParts3D</b>, © The Database Center for Life Science (DBCLS), Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.de" rel="noopener">CC BY-SA 2.1 JP</a>. Haut und Niere stammen direkt aus BodyParts3D. Für PDoc vereinfacht und umgerechnet; die veränderten Modelldaten stehen unter denselben Lizenzen.</li>
+      <li><b>Bewusst weggelassen:</b> Z-Anatomys Niere und Innenohr (nicht freie Lizenz), Faszien, Schleimbeutel und Sehnenscheiden (verdecken die Muskeln) sowie rund 60 Teile, deren Form nur Blender selbst berechnen kann. Das Rückenmark ist deshalb als Strang im Wirbelkanal nachgebildet.</li>
+      <li>Klinische, deutsche und lateinische Namen: für PDoc zugeordnet, lateinisch nach Terminologia Anatomica (TA2). Das Modell ist ein männlicher Normkörper und dient der Anschauung, nicht der Diagnostik.</li>
       <li>3D-Darstellung: three.js (MIT-Lizenz).</li>
     </ul>
     <h2>Bewusst nicht enthalten</h2>
@@ -538,7 +538,7 @@ dialog h2{margin-top:0}
 
 <script>
 'use strict';
-const VERSION = 10; // zusammen mit CACHE in sw.js hochzählen
+const VERSION = 11; // zusammen mit CACHE in sw.js hochzählen
 
 /* ───────────── Quellen ───────────── */
 const SRC = {

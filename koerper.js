@@ -1,6 +1,8 @@
 // PDoc · Körper: 3D-Explosionsmodell des Menschen.
-// Modell: BodyParts3D, © The Database Center for Life Science, Lizenz CC BY-SA 2.1 JP
-// (für die App vereinfacht, um Lungenlappen und Rückenmark ergänzt, mit klinischen, deutschen und lateinischen Namen).
+// Modell: Z-Anatomy (CC BY-SA 4.0) auf Basis von BodyParts3D (© DBCLS, CC BY-SA 2.1 JP); Niere und Haut aus BodyParts3D.
+// Für die App vereinfacht, mit klinischen, deutschen und lateinischen Namen versehen.
+// Darstellung: wenige Zeichenaufrufe (ein Gitter je Farbe); Verschiebung und Sichtbarkeit je Teil stehen in einer Textur,
+// Antippen und Beschriftung lesen einen Farbcode-Puffer (jede Teilnummer als Farbe).
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
 
@@ -13,8 +15,9 @@ const GROUPS = [
   ['knorpel', 'Knorpel & Bandscheiben', '#8fd0df', 2, .26],
   ['arterien', 'Arterien', '#e23b3b', 3, .14],
   ['venen', 'Venen', '#4573e6', 3, .14],
-  ['gehirn', 'Gehirn & Rückenmark', '#eaa5b6', 4, .5],
-  ['nerven', 'Hirnnerven', '#f3d23c', 4, .5],
+  ['lymphe', 'Lymphsystem', '#86c98a', 3, .14],
+  ['gehirn', 'Gehirn & Rückenmark', '#eaa5b6', 4, .3],
+  ['nerven', 'Nerven', '#f3d23c', 4, .08],
   ['sinne', 'Auge & Tränenwege', '#86d6c6', 4, .5],
   ['herz', 'Herz', '#c4343f', 5, .7],
   ['lunge', 'Lunge', '#e6a3ae', 5, .5],
@@ -26,23 +29,27 @@ const GROUPS = [
 const LAYERS = ['Haut', 'Muskeln', 'Skelett', 'Gefäße', 'Nervensystem', 'Organe'];
 // Organe in eigenen Farben, damit man sie auseinanderhält (sonst Farbe der Gruppe)
 const ORGAN_COLORS = [
-  [/hepatovenous segment|caudate lobe of liver/, '#9a4436'], [/gallbladder|cystic duct|hepatic duct|biliary|duct of caudate/, '#5aa36a'],
-  [/^stomach$/, '#d98a7e'], [/esophagus/, '#cf8574'], [/pancrea/, '#e7c779'], [/duodenum/, '#e0a35e'], [/jejunum|ileum|ileocecal/, '#e3ad72'],
-  [/colon|appendix|rectum|taenia|cecum/, '#c98f55'], [/mesentery|mesocolon|mesoappendix/, '#e8d3a6'], [/tongue/, '#d77a7a'], [/gingiva/, '#e59a9a'],
-  [/kidney/, '#a5463c'], [/ureter|urinary bladder|urethra/, '#e3b65c'], [/testis|epididymis/, '#c99ab3'], [/prostate|seminal|deferent/, '#c48aa0'],
-  [/spleen/, '#7c3550'], [/adrenal/, '#e4a23a'], [/thymus/, '#b6a0d6'], [/trachea|bronch/, '#a9cdf3'], [/epiglottis/, '#8fd0df'],
+  [/segment of liver|^liver$/i, '#9a4436'], [/gallbladder|cystic duct|hepatic duct|bile duct|biliary/i, '#5aa36a'],
+  [/^stomach$/i, '#d98a7e'], [/oesophagus|esophagus|pharynx/i, '#cf8574'], [/pancrea/i, '#e7c779'], [/duodenum/i, '#e0a35e'], [/jejunum|ileum|ileal/i, '#e3ad72'],
+  [/colon|appendix|rectum|taenia|caecum|cecum|anal canal/i, '#c98f55'], [/mesentery|mesocolon|mesoappendix/i, '#e8d3a6'], [/tongue/i, '#d77a7a'], [/gingiva/i, '#e59a9a'],
+  [/parotid|submandibular|sublingual/i, '#e6b9a0'], [/kidney|renal/i, '#a5463c'], [/ureter|urinary bladder|urethra/i, '#e3b65c'], [/testis|epididymis/i, '#c99ab3'],
+  [/prostate|seminal|deferens|ejaculatory/i, '#c48aa0'], [/spleen/i, '#7c3550'], [/suprarenal|adrenal/i, '#e4a23a'], [/thymus/i, '#b6a0d6'],
+  [/thyroid gland|parathyroid/i, '#c46b8a'], [/hypophysis|pineal/i, '#d79bb6'], [/tonsil/i, '#d98aa3'], [/trachea|bronch/i, '#a9cdf3'], [/epiglottis|laryn|nasal cavity/i, '#8fd0df'],
 ];
 const partColor = p => { for (const [re, c] of ORGAN_COLORS) if (re.test(p.e)) return c; return grp(p.g).color; };
 const G = Object.fromEntries(GROUPS.map(([id, name, color, col, spread]) => [id, { id, name, color, col, spread }]));
 const grp = id => G[id] || G.knochen;
-const RECON = { lunge: 'Form aus Bronchialbaum und Lungengefäßen rekonstruiert (im Datensatz nicht als Oberfläche enthalten).',
-  'spinal cord': 'Verlauf aus dem Wirbelkanal rekonstruiert (im Datensatz nicht enthalten), Maße nach Lehrbuch.' };
+const RECON = { Kidney: 'Niere aus BodyParts3D (die Z-Anatomy-Niere hat eine nicht freie Lizenz).', Skin: 'Haut aus BodyParts3D, an das Skelett dieses Modells angepasst.',
+  'Spinal cord': 'Als Strang im Wirbelkanal nachgebildet (Maße nach Lehrbuch); die Vorlage ließ sich ohne Blender nicht übernehmen.' };
 const SPACING = 700;           // Abstand der Schichten in mm
 const ROW_H = 2250;            // Abstand der Reihen auf schmalen Bildschirmen
 const KEY = 'pdoc.body';
 
-let root, ui = {}, renderer, scene, camera, controls, raycaster;
-let parts = [], meshes = [], mats = {}, ghostMats = {}, selMat, ghost = false;
+let root, ui = {}, renderer, scene, camera, controls;
+let parts = [], buckets = [], ghostGroup, pickMat, ghost = false;
+let offTex, offData, partVis, pickRT = null, pickBuf = null, pickW = 0, pickH = 0, pickFresh = false;
+const TEXW = 256;
+const U = { off: { value: null }, texW: { value: TEXW }, sel: { value: -1 } };   // gemeinsame Uniforms aller Materialien
 const defOn = Object.fromEntries(GROUPS.map(g => [g[0], true]));
 let state = { on: { ...defOn }, t: 0, style: 'farbe', labels: true };
 let hidden = new Set(), isolate = null, selected = -1, focusCol = null;
@@ -66,18 +73,32 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const sub = p => norm(p.d) !== norm(p.k) ? p.d : p.l !== p.k ? p.l : '';
 
 /* ───────── Darstellung ───────── */
+// Vertex-Shader: Verschiebung (rgb) und Zustand (a: 0 aus, 1 sichtbar, 2 durchsichtig) aus der Textur je Teil
 const VERT = `
-varying vec3 vN; varying vec3 vV;
-void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+attribute float aPart;
+uniform sampler2D uOff; uniform float uTexW; uniform float uPass; uniform float uSel;
+varying vec3 vN; varying vec3 vV; varying float vSel; varying float vId;
+void main(){
+  ivec2 tc = ivec2(int(mod(aPart, uTexW)), int(floor(aPart / uTexW)));
+  vec4 o = texelFetch(uOff, tc, 0);
+  bool isSel = abs(aPart - uSel) < 0.5;
+  bool solid = (o.a > 0.5 && o.a < 1.5) || (isSel && o.a > 0.5);
+  bool show = uPass > 0.5 && uPass < 1.5 ? (o.a > 1.5 && !isSel) : solid;
+  if (!show) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vN = vec3(0.0); vV = vec3(0.0); vSel = 0.0; vId = 0.0; return; }
+  vec4 mv = modelViewMatrix * vec4(position + o.rgb, 1.0);
+  vN = normalize(normalMatrix * normal); vV = -mv.xyz; vSel = isSel ? 1.0 : 0.0; vId = aPart;
+  gl_Position = projectionMatrix * mv;
+}`;
 const FRAG = `
-uniform vec3 uColor; uniform float uMode; uniform float uSel; uniform float uAlpha;
-varying vec3 vN; varying vec3 vV;
+uniform vec3 uColor; uniform float uMode; uniform float uAlpha;
+varying vec3 vN; varying vec3 vV; varying float vSel;
 void main(){
   vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
   vec3 v = normalize(vV);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
   float rim = pow(1.0 - ndv, 2.4);
   vec3 cyan = vec3(0.50, 0.84, 1.0);
+  float uSel = vSel;
   if (uMode < 0.5) {
     vec3 l1 = normalize(vec3(0.35, 0.75, 0.6)); vec3 l2 = normalize(vec3(-0.6, -0.2, 0.4));
     float hemi = 0.5 + 0.5 * n.y;
@@ -93,18 +114,25 @@ void main(){
     gl_FragColor = vec4(c, a * uAlpha);
   }
 }`;
-function makeMat(color, sel) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-    uniforms: { uColor: { value: new THREE.Color(color).convertLinearToSRGB() }, uMode: { value: 0 }, uSel: { value: sel ? 1 : 0 }, uAlpha: { value: 1 } } });
+// Farbcode-Puffer: Teilnummer + 1 als Farbe (rot = untere 8 Bit, grün = obere)
+const PICK_FRAG = `
+varying float vId;
+void main(){ float id = floor(vId + 0.5) + 1.0; gl_FragColor = vec4(mod(id, 256.0) / 255.0, floor(id / 256.0) / 255.0, 0.0, 1.0); }`;
+function makeMat(color, pass) {
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: pass === 2 ? PICK_FRAG : FRAG, side: THREE.DoubleSide,
+    uniforms: { uColor: { value: new THREE.Color(color || '#ffffff').convertLinearToSRGB() }, uMode: { value: pass === 1 ? 1 : 0 }, uAlpha: { value: pass === 1 ? .11 : 1 },
+      uPass: { value: pass }, uOff: U.off, uTexW: U.texW, uSel: U.sel } });
 }
 function applyStyle() {
   const x = state.style === 'blau';
-  for (const m of [...Object.values(mats), selMat]) {
+  for (const b of buckets) {
+    const m = b.mat;
     m.uniforms.uMode.value = x ? 1 : 0;
     m.transparent = x; m.depthWrite = !x; m.blending = x ? THREE.AdditiveBlending : THREE.NormalBlending; m.needsUpdate = true;
   }
   root.classList.toggle('xray', x);
-  if (x && ghost) { ghost = false; applyMaterials(); }
+  if (x && ghost) ghost = false;
+  applyMaterials();
   ui.styleBtn.setAttribute('aria-pressed', String(x));
   dirty = true; labelsShown = false;
 }
@@ -121,29 +149,56 @@ async function load() {
   const q = new Uint16Array(buf, 0, meta.posBytes / 2);
   const ix = new Uint16Array(buf, meta.posBytes);
   const [mx, my, mz] = meta.min, [sx, sy, sz] = meta.scale;
-  selMat = makeMat('#ffffff', true);
+  const N = meta.parts.length;
+  // Teile nach Farbe bündeln: je Farbe ein Gitter (deckend) und ein zweites Netz darauf (durchsichtig)
+  const byColor = new Map();
   meta.parts.forEach((p, i) => {
-    const [vo, vn] = p.v, [io, inum] = p.i;
-    const pos = new Float32Array(vn * 3);
-    for (let k = 0; k < vn; k++) { const a = (vo + k) * 3; pos[k * 3] = q[a] * sx + mx; pos[k * 3 + 1] = q[a + 1] * sy + my; pos[k * 3 + 2] = q[a + 2] * sz + mz; }
+    const col = partColor(p);
+    const k = p.k || p.d;
+    const P = { ...p, k, color: col, c: new THREE.Vector3(...p.c), n: new THREE.Vector3(...(p.n || p.c)), off: new THREE.Vector3(), col: grp(p.g).col,
+      bmin: new THREE.Vector3(1e9, 1e9, 1e9), bmax: new THREE.Vector3(-1e9, -1e9, -1e9),
+      key: norm(k + ' ' + p.d + ' ' + p.l + ' ' + p.e), kk: norm(k), dk: norm(p.d) };
+    parts.push(P);
+    let b = byColor.get(col); if (!b) byColor.set(col, b = { color: col, list: [], nv: 0, ni: 0 });
+    b.list.push(i); b.nv += p.v[1]; b.ni += p.i[1];
+  });
+  ghostGroup = new THREE.Group(); ghostGroup.renderOrder = 1;
+  for (const b of byColor.values()) {
+    const pos = new Float32Array(b.nv * 3), pid = new Float32Array(b.nv), idx = new Uint32Array(b.ni);
+    let vb = 0, ib = 0;
+    for (const i of b.list) {
+      const P = parts[i], [vo, vn] = P.v, [io, inum] = P.i;
+      const lo = P.bmin, hi = P.bmax;
+      for (let k = 0; k < vn; k++) {
+        const a = (vo + k) * 3, o = (vb + k) * 3;
+        const x = q[a] * sx + mx, y = q[a + 1] * sy + my, z = q[a + 2] * sz + mz;
+        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pid[vb + k] = i;
+        if (x < lo.x) lo.x = x; if (y < lo.y) lo.y = y; if (z < lo.z) lo.z = z;
+        if (x > hi.x) hi.x = x; if (y > hi.y) hi.y = y; if (z > hi.z) hi.z = z;
+      }
+      for (let k = 0; k < inum; k++) idx[ib + k] = ix[io + k] + vb;
+      vb += vn; ib += inum;
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(ix.slice(io, io + inum), 1));
-    geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-    const col = partColor(p);
-    if (!mats[col]) {
-      mats[col] = makeMat(col);
-      const gm = ghostMats[col] = makeMat(col);
-      gm.uniforms.uMode.value = 1; gm.uniforms.uAlpha.value = .11; gm.transparent = true; gm.depthWrite = false; gm.blending = THREE.AdditiveBlending;
-    }
-    const mesh = new THREE.Mesh(geo, mats[col]);
-    mesh.userData.i = i;
-    scene.add(mesh);
-    meshes.push(mesh);
-    const k = p.k || p.d;
-    parts.push({ ...p, k, color: col, c: new THREE.Vector3(...p.c), n: new THREE.Vector3(...(p.n || p.c)), off: new THREE.Vector3(), col: grp(p.g).col,
-      key: norm(k + ' ' + p.d + ' ' + p.l + ' ' + p.e), kk: norm(k), dk: norm(p.d) });
-  });
+    geo.setAttribute('aPart', new THREE.BufferAttribute(pid, 1));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeVertexNormals();
+    const mat = makeMat(b.color, 0), gmat = makeMat(b.color, 1);
+    gmat.transparent = true; gmat.depthWrite = false; gmat.blending = THREE.AdditiveBlending;
+    const mesh = new THREE.Mesh(geo, mat), gmesh = new THREE.Mesh(geo, gmat);
+    mesh.frustumCulled = gmesh.frustumCulled = false; gmesh.renderOrder = 1;
+    scene.add(mesh); ghostGroup.add(gmesh);
+    buckets.push({ color: b.color, geo, mat, gmat, mesh, gmesh });
+  }
+  scene.add(ghostGroup);
+  pickMat = makeMat(null, 2);
+  // Textur mit Verschiebung und Zustand je Teil
+  const TH = Math.ceil(N / TEXW);
+  offData = new Float32Array(TEXW * TH * 4); partVis = new Uint8Array(N);
+  offTex = new THREE.DataTexture(offData, TEXW, TH, THREE.RGBAFormat, THREE.FloatType);
+  offTex.minFilter = offTex.magFilter = THREE.NearestFilter; offTex.needsUpdate = true;
+  U.off.value = offTex;
   // Mittelpunkt jeder Schicht für das Auseinanderziehen innerhalb der Schicht
   const sums = {};
   parts.forEach(p => { (sums[p.col] ||= { v: new THREE.Vector3(), n: 0 }); sums[p.col].v.add(p.c); sums[p.col].n++; });
@@ -177,34 +232,32 @@ function layout() {
     target[c] = new THREE.Vector3((k - (inRow - 1) / 2) * sx * u, -(row - (rows - 1) / 2) * sy * u, 0);
   });
   const tmp = new THREE.Vector3();
-  meshes.forEach((m, i) => {
-    const p = parts[i], g = grp(p.g);
-    m.visible = visible(i);
-    p.off.copy(target[p.col] || tmp.set(0, 0, 0));
-    if (w > 0 && g.spread) p.off.addScaledVector(tmp.subVectors(p.c, p.colCenter), g.spread * w);
-    m.position.copy(p.off);
-  });
-  // Boxen je Schicht
   for (const c in colBox) delete colBox[c];
   const bb = new THREE.Box3();
-  meshes.forEach((m, i) => {
-    if (!m.visible) return;
-    const c = parts[i].col; bb.copy(m.geometry.boundingBox).translate(parts[i].off);
-    (colBox[c] ||= new THREE.Box3()).union(bb);
+  parts.forEach((p, i) => {
+    const g = grp(p.g);
+    partVis[i] = visible(i) ? 1 : 0;
+    p.off.copy(target[p.col] || tmp.set(0, 0, 0));
+    if (w > 0 && g.spread) p.off.addScaledVector(tmp.subVectors(p.c, p.colCenter), g.spread * w);
+    offData[i * 4] = p.off.x; offData[i * 4 + 1] = p.off.y; offData[i * 4 + 2] = p.off.z;
+    if (!partVis[i]) return;
+    bb.min.copy(p.bmin).add(p.off); bb.max.copy(p.bmax).add(p.off);
+    (colBox[p.col] ||= new THREE.Box3()).union(bb);          // Boxen je Schicht
   });
   if (focusCol != null && !colBox[focusCol]) setFocusCol(null, true);
-  dirty = true;
+  applyMaterials();
 }
 function computeFit() {
   const box = new THREE.Box3(), bb = new THREE.Box3();
   const only = fitMode.type === 'part' ? fitMode.v : null, col = fitMode.type === 'col' ? fitMode.v : null;
-  meshes.forEach((m, i) => {
-    if (!m.visible || (only != null && i !== only) || (col != null && parts[i].col !== col)) return;
-    bb.copy(m.geometry.boundingBox).translate(parts[i].off); box.union(bb);
+  parts.forEach((p, i) => {
+    if (!partVis[i] || (only != null && i !== only) || (col != null && p.col !== col)) return;
+    bb.min.copy(p.bmin).add(p.off); bb.max.copy(p.bmax).add(p.off); box.union(bb);
   });
   if (box.isEmpty()) return;
   const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const r = root.getBoundingClientRect();
+  if (!r.width || !r.height) return;
   const { top, bottom } = safeArea(r.height);
   const usable = Math.max(.3, (bottom - top) / r.height);
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -254,7 +307,7 @@ function loop(now) {
     moved = true;
   }
   if (moved) { dirty = true; lastMove = now; hideLabels(); }
-  if (dirty) { renderer.render(scene, camera); dirty = false; }
+  if (dirty) { renderer.render(scene, camera); dirty = false; pickFresh = false; }
   if (!labelsShown && now - lastMove > 140) updateLabels();
 }
 
@@ -277,56 +330,48 @@ function updateLabels() {
   ui.root.classList.toggle('ov', ov);
   if (!state.labels) { ui.labels.innerHTML = ''; return; }
   if (ov) return layerCaptions(W, H, top, bottom);
-  const cand = [];
-  const k0 = H / 2 / tanHalf();
+  // Sichtbare Fläche je Teil aus dem Farbcode-Puffer (nur, was wirklich vorne zu sehen ist)
+  const { buf, w: pw, h: ph } = pickBuffer();
+  const N = parts.length, cnt = new Uint32Array(N), sxs = new Float32Array(N), sys = new Float32Array(N);
+  const fx = W / pw, fy = H / ph;
   let minX = W, maxX = 0;
-  const v = new THREE.Vector3();
-  meshes.forEach((m, i) => {
-    if (!m.visible || (ghost && i !== selected)) return;
-    const p = parts[i];
-    if (focusCol != null && p.col !== focusCol && i !== selected) return;
-    v.copy(p.c).add(p.off);
-    const dist = v.distanceTo(camera.position);
-    const s = project(v, W, H);
-    if (s.z > 1 || s.x < -W * .1 || s.x > W * 1.1 || s.y < -H * .1 || s.y > H * 1.1) return;
-    const k = k0 / dist;
-    minX = Math.min(minX, s.x - p.r * k * .5); maxX = Math.max(maxX, s.x + p.r * k * .5);
-    const size = Math.sqrt(p.a || 1) * k;            // Größe auf dem Bildschirm (aus der Oberfläche)
-    if (size < 10 && i !== selected) return;
-    cand.push({ i, size });
-  });
+  for (let y = 0, o = 0; y < ph; y++) for (let x = 0; x < pw; x++, o += 4) {
+    const id = buf[o] + buf[o + 1] * 256 - 1;
+    if (id < 0 || id >= N) continue;
+    cnt[id]++; sxs[id] += x; sys[id] += y;
+    const X = (x + .5) * fx; if (X < minX) minX = X; if (X > maxX) maxX = X;
+  }
+  const cand = [];
+  for (let i = 0; i < N; i++) {
+    if (!cnt[i]) continue;
+    if (focusCol != null && parts[i].col !== focusCol && i !== selected) continue;
+    const area = cnt[i] * fx * fy;                    // in CSS-Pixeln²
+    if (area < 28 && i !== selected) continue;
+    cand.push({ i, size: Math.sqrt(area), mx: sxs[i] / cnt[i], my: sys[i] / cnt[i] });
+  }
   cand.sort((a, b) => b.size - a.size);
-  const xray = state.style === 'blau' || (ghost && selected >= 0);
-  scene.updateMatrixWorld(); camera.updateMatrixWorld();
   const maxN = Math.max(3, Math.min(W < 500 ? 8 : 14, Math.floor((bottom - top) / 44) * 2));
-  const vis = meshes.filter(m => m.visible);
-  // Ankerpunkt: sichtbare Stelle des Teils (Strahl vom Auge), sonst kein Name
-  const anchor = c => {
-    const p = parts[c.i];
-    for (const base of [p.n, p.c]) {
-      const s = project(v.copy(base).add(p.off), W, H);
-      if (s.y < top + 4 || s.y > bottom - 4 || s.x < 6 || s.x > W - 6 || s.z > 1) continue;
-      if (xray) return s;
-      raycaster.setFromCamera(s.ndc, camera);
-      const hit = raycaster.intersectObjects(vis, false)[0];
-      if (hit && hit.object.userData.i === c.i) return project(hit.point, W, H);
-    }
-    return null;
-  };
+  // Ankerpunkt: sichtbares Pixel des Teils, das seiner Mitte am nächsten liegt
+  const pool = cand.slice(0, 60), want = new Map(pool.map(c => [c.i, c]));
+  for (const c of pool) { c.bd = 1e9; c.bx = c.mx; c.by = c.my; }
+  for (let y = 0, o = 0; y < ph; y++) for (let x = 0; x < pw; x++, o += 4) {
+    const id = buf[o] + buf[o + 1] * 256 - 1; const c = want.get(id);
+    if (!c) continue;
+    const d = (x - c.mx) ** 2 + (y - c.my) ** 2; if (d < c.bd) { c.bd = d; c.bx = x; c.by = y; }
+  }
   const pick = [];
-  let tries = 0;
   const tryAdd = c => {
-    if (pick.length >= maxN || pick.some(p => p.i === c.i) || tries > 90) return false;
-    tries++;
-    const a = anchor(c); if (!a) return false;
-    if (pick.some(p => Math.hypot(p.x - a.x, p.y - a.y) < 26)) return false;
-    pick.push({ ...c, x: a.x, y: a.y }); return true;
+    if (pick.length >= maxN || pick.some(p => p.i === c.i)) return false;
+    const ax = (c.bx + .5) * fx, ay = H - (c.by + .5) * fy;
+    if (ay < top + 4 || ay > bottom - 4 || ax < 6 || ax > W - 6) return false;
+    if (pick.some(p => Math.hypot(p.x - ax, p.y - ay) < 26)) return false;
+    pick.push({ ...c, x: ax, y: ay }); return true;
   };
-  if (selected >= 0 && meshes[selected].visible) { const c = cand.find(c => c.i === selected); if (c) tryAdd(c); }
+  if (selected >= 0) { const c = pool.find(c => c.i === selected); if (c) tryAdd(c); }
   // Erst das größte sichtbare Teil jeder Gruppe, dann nach Größe auffüllen
   const seen = new Set();
-  for (const c of cand) { const g = parts[c.i].g; if (seen.has(g)) continue; if (tryAdd(c)) seen.add(g); if (seen.size > 5) break; }
-  for (const c of cand) { if (pick.length >= maxN || tries > 90) break; tryAdd(c); }
+  for (const c of pool) { const g = parts[c.i].g; if (seen.has(g)) continue; if (tryAdd(c)) seen.add(g); if (seen.size > 5) break; }
+  for (const c of pool) { if (pick.length >= maxN) break; tryAdd(c); }
   if (!pick.length) { ui.labels.innerHTML = ''; return; }
   const maxW = Math.min(W * .42, 210);
   const mid = (Math.max(0, minX) + Math.min(W, maxX)) / 2;
@@ -374,21 +419,32 @@ function layerCaptions(W, H, top, bottom) {
     // unter den Füßen der Figur
     let y = lo.y + 8, cls = '';
     if (lo.x < -20 || lo.x > W + 20) continue;
-    const n = parts.filter((p, i) => p.col === c && meshes[i].visible).length;
+    const n = parts.filter((p, i) => p.col === c && partVis[i]).length;
     out.push(`<button class="kcap${cls}" type="button" data-c="${c}" style="left:${lo.x}px;top:${Math.max(top, Math.min(bottom - 26, y))}px">${LAYERS[c]}<small>${n}</small></button>`);
   }
   ui.labels.innerHTML = out.join('');
+  // Überlappende Namen entzerren (nebeneinanderliegende Schichten mit langen Namen)
+  const caps = [...ui.labels.querySelectorAll('.kcap')].map(el => ({ el, r: el.getBoundingClientRect(), top: parseFloat(el.style.top) }));
+  caps.sort((a, b) => a.r.left - b.r.left);
+  for (let i = 1; i < caps.length; i++) for (let j = 0; j < i; j++) {
+    const a = caps[j], c = caps[i];
+    const ov = c.r.left < a.r.right + 4 && c.r.right > a.r.left - 4 && Math.abs(c.top - a.top) < a.r.height + 4;
+    if (ov) { c.top = a.top + (c.top >= bottom - 60 ? -(a.r.height + 6) : a.r.height + 6); c.el.style.top = c.top + 'px'; }
+  }
   requestAnimationFrame(() => ui.labels.classList.add('on'));
 }
 
 /* ───────── Auswahl ───────── */
 function applyMaterials() {
-  const gh = ghost && selected >= 0;
-  if (selected >= 0) selMat.uniforms.uColor.value.copy(mats[parts[selected].color].uniforms.uColor.value);
-  // Fokus auf eine Schicht: die anderen Schichten nur als zarte Umrisse
-  meshes.forEach((m, k) => { const c = parts[k].color, dim = gh || (focusCol != null && parts[k].col !== focusCol && state.style !== 'blau');
-    m.material = k === selected ? selMat : dim ? ghostMats[c] : mats[c]; });
-  dirty = true;
+  if (!offData) return;
+  const gh = ghost && selected >= 0, dimCols = focusCol != null && state.style !== 'blau';
+  // Fokus auf ein Teil oder eine Schicht: der Rest nur als zarte Umrisse
+  for (let i = 0; i < parts.length; i++) {
+    let st = partVis[i] ? 1 : 0;
+    if (st && i !== selected && (gh || (dimCols && parts[i].col !== focusCol))) st = 2;
+    offData[i * 4 + 3] = st;
+  }
+  U.sel.value = selected; offTex.needsUpdate = true; dirty = true; pickFresh = false;
 }
 function select(i, focus) {
   const was = ghost;
@@ -399,7 +455,7 @@ function select(i, focus) {
   if (i >= 0) {
     const p = parts[i], g = grp(p.g), s2 = sub(p);
     const de = norm(p.d) !== norm(p.k) ? p.d : '', la = p.l && !norm(p.k).includes(norm(p.l)) && !norm(de).includes(norm(p.l)) ? p.l : '';
-    const note = RECON[p.g === 'lunge' ? 'lunge' : p.e];
+    const note = RECON[p.e];
     ui.info.innerHTML = `
       <div class="ki-head"><span class="kdot" style="background:${p.color}"></span><span class="ki-g">${esc(g.name)}${p.s ? ' · ' + sideTxt(p.s) : ''}</span>
         <button class="ki-x" type="button" aria-label="Schließen" data-a="close">✕</button></div>
@@ -443,11 +499,35 @@ function setFocusCol(c, quiet) {
 function updateReset() { ui.showAll.hidden = !hidden.size && !isolate; }
 function hitAt(cx, cy) {
   const r = root.getBoundingClientRect();
-  const ndc = new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
-  scene.updateMatrixWorld(); camera.updateMatrixWorld();
-  raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(meshes.filter(m => m.visible), false)[0];
-  return hit ? hit.object.userData.i : -1;
+  const { buf, w, h } = pickBuffer();
+  const x = Math.floor((cx - r.left) / r.width * w), y = Math.floor((1 - (cy - r.top) / r.height) * h);
+  // kleine Umgebung (Finger sind ungenau): das häufigste Teil im 5×5-Feld
+  const votes = new Map();
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    const o = (Y * w + X) * 4, id = buf[o] + buf[o + 1] * 256 - 1;
+    if (id >= 0) votes.set(id, (votes.get(id) || 0) + (dx === 0 && dy === 0 ? 3 : 1));
+  }
+  let best = -1, bv = 0; for (const [id, v] of votes) if (v > bv) { bv = v; best = id; }
+  return best;
+}
+// Farbcode-Puffer in halber Auflösung rendern und auslesen (nur neu, wenn sich etwas geändert hat)
+function pickBuffer() {
+  const r = root.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width / 2)), h = Math.max(1, Math.round(r.height / 2));
+  if (!pickRT || pickW !== w || pickH !== h) {
+    if (pickRT) pickRT.dispose();
+    pickRT = new THREE.WebGLRenderTarget(w, h); pickBuf = new Uint8Array(w * h * 4); pickW = w; pickH = h; pickFresh = false;
+  }
+  if (!pickFresh) {
+    camera.updateMatrixWorld();
+    ghostGroup.visible = false; scene.overrideMaterial = pickMat;
+    renderer.setRenderTarget(pickRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(null); scene.overrideMaterial = null; ghostGroup.visible = true;
+    renderer.readRenderTargetPixels(pickRT, 0, 0, w, h, pickBuf);
+    pickFresh = true;
+  }
+  return { buf: pickBuf, w, h };
 }
 // Schicht unter dem Finger (Übersicht): Bildschirm-Rechteck jeder Schicht, etwas großzügiger
 function colAt(cx, cy) {
@@ -508,7 +588,7 @@ function buildUI() {
       <button class="chip kback" type="button" hidden>‹ Alle Schichten · <span></span></button>
       <button class="chip kshow" type="button" hidden>Ausgeblendete Teile zeigen</button>
     </div>
-    <p class="kcredit">3D-Modell: BodyParts3D, © DBCLS, CC BY-SA 2.1 JP</p>
+    <p class="kcredit">3D: Z-Anatomy · BodyParts3D (DBCLS) · CC BY-SA</p>
   </div>
   <div class="kinfo glass" hidden></div>
   <div class="kbottom glass">
@@ -647,9 +727,9 @@ export async function open(el) {
     controls.minDistance = 90; controls.maxDistance = 16000; controls.screenSpacePanning = true;
     // Kamerafahrt nur abbrechen, wenn wirklich gedreht/gezoomt wird – ein kurzes Antippen soll sie nicht stoppen
     ui.cv.addEventListener('wheel', () => { autoFit = false; }, { passive: true });
-    raycaster = new THREE.Raycaster();
     let ro = 0;
-    new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(() => { resize(); if (parts.length) { layout(); refit(); } labelsShown = false; }); }).observe(root);
+    // Beim Ausblenden (anderer Tab) hat die Ansicht die Größe 0 – dann nichts neu berechnen, sonst wird die Kamera ungültig
+    new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(() => { const r = root.getBoundingClientRect(); if (!r.width || !r.height) return; resize(); if (parts.length) { layout(); refit(); } labelsShown = false; }); }).observe(root);
     resize();
     try {
       await load();
@@ -663,6 +743,12 @@ export async function open(el) {
       console.error(err);
     }
   }
-  running = true; dirty = true; lastT = 0; labelsShown = false; resize(); requestAnimationFrame(loop);
+  running = true; dirty = true; lastT = 0; labelsShown = false; resize();
+  // Kamera reparieren, falls sie ungültig geworden ist, und Ansicht neu einpassen
+  if (parts.length) {
+    if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z + controls.target.x + controls.target.y + controls.target.z)) { camera.position.set(0, 900, 4000); controls.target.set(0, 900, 100); }
+    layout(); refit();
+  }
+  requestAnimationFrame(loop);
 }
 export function pause() { running = false; }

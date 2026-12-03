@@ -1,5 +1,5 @@
 // PDoc Offline-Cache. Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'pdoc-v10';
+const CACHE = 'pdoc-v11';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'koerper.js', 'koerper.json', 'koerper.bin', 'three.module.js', 'three.core.js', 'OrbitControls.js'];
 
