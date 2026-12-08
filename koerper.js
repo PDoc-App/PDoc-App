@@ -257,6 +257,7 @@ const visible = i => state.on[parts[i].g] && !hidden.has(i) && (!isolate || isol
 const activeCols = () => [...new Set(parts.filter((p, i) => visible(i)).map(p => p.col))].sort((a, b) => a - b);
 const exploded = () => state.t > .3 && activeCols().length > 1;
 function layout() {
+  if (!partVis) return;                       // Modell wird noch aufgebaut (Größenänderung während des Ladens)
   const cols = activeCols(), n = cols.length;
   const w = smooth(.66, 1, state.t);
   // Schmaler Bildschirm (Hochformat): Schichten in zwei Reihen statt in einer
