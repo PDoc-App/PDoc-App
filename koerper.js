@@ -1,5 +1,5 @@
 // PDoc · Körper: 3D-Explosionsmodell des Menschen.
-// Modell: Z-Anatomy (CC BY-SA 4.0) auf Basis von BodyParts3D (© DBCLS, CC BY-SA 2.1 JP); Niere und Haut aus BodyParts3D.
+// Modell: Z-Anatomy (CC BY-SA 4.0) auf Basis von BodyParts3D (© DBCLS, CC BY-SA 2.1 JP); Niere aus BodyParts3D. Die Haut ist (seit v24) nicht mehr im Modell.
 // Für die App vereinfacht, mit klinischen, deutschen und lateinischen Namen versehen.
 // Darstellung: wenige Zeichenaufrufe (ein Gitter je Farbe); Verschiebung und Sichtbarkeit je Teil stehen in einer Textur,
 // Antippen und Beschriftung lesen einen Farbcode-Puffer (jede Teilnummer als Farbe).
@@ -8,7 +8,6 @@ import { OrbitControls } from './OrbitControls.js';
 
 const GROUPS = [
   // id, Name, Farbe, Schicht beim Zerlegen, Streuung innerhalb der Schicht
-  ['haut', 'Haut', '#e3b496', 0, 0],
   ['muskeln', 'Muskeln', '#c2524b', 1, .22],
   ['baender', 'Sehnen & Bänder', '#d9cfa6', 1, .22],
   ['knochen', 'Knochen & Zähne', '#ece5d6', 2, .26],
@@ -34,7 +33,7 @@ const ORGAN_COLORS = [
   [/colon|appendix|rectum|taenia|caecum|cecum|anal canal/i, '#c98f55'], [/mesentery|mesocolon|mesoappendix/i, '#e8d3a6'], [/tongue/i, '#d77a7a'], [/gingiva/i, '#e59a9a'],
   [/parotid|submandibular|sublingual/i, '#e6b9a0'], [/kidney|renal/i, '#a5463c'], [/ureter|urinary bladder|urethra/i, '#e3b65c'], [/testis|epididymis/i, '#c99ab3'],
   [/prostate|seminal|deferens|ejaculatory/i, '#c48aa0'], [/spleen/i, '#7c3550'], [/suprarenal|adrenal/i, '#e4a23a'], [/thymus/i, '#b6a0d6'],
-  [/^sclera$|segment of eyeball/i, '#f1ece2'], [/^cornea$|^iris$/i, '#557a99'], [/^lens$|vitreous|anterior chamber/i, '#d6e6ee'], [/^retina$/i, '#d9776a'],
+  [/^sclera$|segment of eyeball/i, '#f1ece2'], [/^cornea$|^iris$/i, '#6a8ea8'], [/^pupil$/i, '#0b0b0e'], [/^lens$|vitreous|anterior chamber/i, '#d6e6ee'], [/^retina$/i, '#d9776a'],
   [/orbicularis oculi/i, '#c2524b'], [/tarsus$/i, '#e6d2b6'], [/chorda tympani/i, '#f3d23c'], [/choroid plexus/i, '#eaa5b6'],
   [/thyroid gland|parathyroid/i, '#c46b8a'], [/hypophysis|pineal/i, '#d79bb6'], [/tonsil/i, '#d98aa3'], [/trachea|bronch/i, '#a9cdf3'], [/epiglottis|laryn|nasal cavity/i, '#8fd0df'],
 ];
